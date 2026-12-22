@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Accreditation & Quality - College ERP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-patch-check-fill text-primary me-2"></i>Institutional Accreditation & IQAC</h1>
+            <p class="text-muted small mb-0">NAAC, NBA, ABET, NIRF Compliance, Quality Metric Audits, and Criteria Artifacts</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('accreditation_record.create') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-file-earmark-plus me-1"></i> Submit Evidence Metric
+            </a>
+            <a href="{{ url_for('accreditation_body.list') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-award me-1"></i> Accreditation Bodies
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Accrediting Bodies</div>
+                    <div class="h3 mb-0 fw-bold">{{ bodies|length }}</div>
+                    <div class="small text-muted">NAAC, NBA, NIRF, AICTE</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-success border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Verified Metrics</div>
+                    <div class="h3 mb-0 fw-bold text-success">{{ approved }}</div>
+                    <div class="small text-muted">Approved by IQAC committee</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Pending Evidence Reviews</div>
+                    <div class="h3 mb-0 fw-bold text-warning">{{ pending }}</div>
+                    <div class="small text-muted">Awaiting departmental proof</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-info border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Total Evidentiary Records</div>
+                    <div class="h3 mb-0 fw-bold text-info">{{ total }}</div>
+                    <div class="small text-muted">Across all criteria criteria sets</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Criteria Records -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <h5 class="card-title mb-0"><i class="bi bi-clipboard-data text-secondary me-2"></i>Recent Quality Audit Records</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Accreditation Agency</th>
+                            <th>Criterion / Metric</th>
+                            <th>Cycle / Year</th>
+                            <th>Department</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in records %}
+                        <tr>
+                            <td class="fw-semibold">{{ r.body.name if r.body else 'Accreditation Body' }}</td>
+                            <td>{{ r.criterion_number or 'Criterion 1' }} - {{ r.description or 'Curricular Aspects' }}</td>
+                            <td>{{ r.academic_year or '2025-26' }}</td>
+                            <td>{{ r.department.name if r.department else 'Institutional' }}</td>
+                            <td>
+                                <span class="badge {% if r.status == 'approved' %}bg-success{% elif r.status == 'pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %} text-capitalize">
+                                    {{ r.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">No accreditation records filed yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

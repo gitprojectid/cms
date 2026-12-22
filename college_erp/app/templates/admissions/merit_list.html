@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Merit List Generation{% endblock %}
+{% block page_title %}Merit List Generation{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('admissions.index') }}">Admissions</a></li>
+  <li class="breadcrumb-item active">Merit List</li>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+    <div>
+      <h5 class="card-title mb-0"><i class="bi bi-trophy text-warning me-2"></i>Institutional Merit List</h5>
+      <small class="text-muted">Rank calculated based on normalized 12th / HSC Marks + Entrance Exam Scores</small>
+    </div>
+    <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i> Print Merit List
+    </button>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Merit Rank</th>
+          <th>App #</th>
+          <th>Applicant Name</th>
+          <th>Course</th>
+          <th>HSC %</th>
+          <th>Entrance Score</th>
+          <th>Total Score</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if applications %}
+          {% for a in applications %}
+            <tr>
+              <td>
+                <span class="badge {% if a.merit_rank <= 3 %}bg-warning text-dark{% else %}bg-secondary{% endif %} fs-6">
+                  #{{ a.merit_rank }}
+                </span>
+              </td>
+              <td><code>{{ a.application_number }}</code></td>
+              <td><strong>{{ a.applicant_name }}</strong></td>
+              <td>{{ a.applied_course.code if a.applied_course else '-' }}</td>
+              <td>{{ a.hsc_marks or '0' }}%</td>
+              <td>{{ a.entrance_score or '0' }}</td>
+              <td><strong class="text-primary">{{ (a.hsc_marks|float(0) + a.entrance_score|float(0))|round(1) }}</strong></td>
+              <td><span class="badge bg-primary-subtle text-primary">{{ a.status.replace('_', ' ').title() }}</span></td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted">No applicants eligible for merit listing.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

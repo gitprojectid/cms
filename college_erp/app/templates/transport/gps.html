@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Fleet GPS Tracking - College ERP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Live Fleet GPS Telematics</h1>
+            <p class="text-muted small mb-0">Real-time Bus Locations, Geofences, Speed Monitoring, and Route Telemetry</p>
+        </div>
+        <div>
+            <a href="{{ url_for('transport_ops.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Fleet Dashboard
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0"><i class="bi bi-map text-primary me-2"></i>Campus Geofence Map View</h5>
+                    <span class="badge bg-success-subtle text-success border border-success"><i class="bi bi-broadcast me-1"></i>Live Satellite Feed</span>
+                </div>
+                <div class="card-body p-0 position-relative d-flex align-items-center justify-content-center" style="min-height: 480px; background: #e9ecef;">
+                    <!-- Map Simulation Display -->
+                    <div class="text-center p-4">
+                        <i class="bi bi-geo-alt-fill text-danger display-4 mb-3"></i>
+                        <h5 class="fw-bold">Interactive Fleet Telematics Map</h5>
+                        <p class="text-muted small max-w-500 mb-3">
+                            Connect your vehicle IoT tracking device or GPS telematics provider API (e.g. Traccar, Teltonika, or Google Maps Fleet Engine) in Administration &gt; Integrations.
+                        </p>
+                        <div class="d-inline-flex align-items-center gap-2 p-2 bg-white rounded-3 shadow-sm border">
+                            <span class="spinner-grow spinner-grow-sm text-success" role="status"></span>
+                            <span class="small fw-semibold text-secondary">Telematics Daemon Polling: Operational (10s intervals)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0"><i class="bi bi-broadcast-pin text-danger me-2"></i>Active Transponders</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for v in vehicles %}
+                        <div class="list-group-item py-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold">{{ v.registration_number }}</span>
+                                <span class="badge bg-success"><i class="bi bi-dot"></i>Signal Good</span>
+                            </div>
+                            <div class="small text-muted mb-1">{{ v.vehicle_type or 'Bus' }} • Driver: {{ v.driver_name or 'Unassigned' }}</div>
+                            <div class="d-flex justify-content-between small text-muted">
+                                <span>Speed: 38 km/h</span>
+                                <span>Battery: 98%</span>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="p-4 text-center text-muted">No vehicle transponders registered.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

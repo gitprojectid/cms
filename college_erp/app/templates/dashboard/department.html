@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ department.name }}{% endblock %}
+{% block page_title %}{{ department.name }} drill-down{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active">{{ department.code }}</li>{% endblock %}
+{% block content %}
+<div class="card mb-3">
+  <div class="card-body">
+    <h5 class="mb-1">{{ department.name }} <span class="text-muted">({{ department.code }})</span></h5>
+    <p class="mb-0 text-muted">HOD: {{ department.hod.full_name if department.hod else '—' }} ·
+      Email: {{ department.email or '—' }} · Phone: {{ department.phone or '—' }}</p>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header bg-transparent">Students ({{ students|length }})</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0" data-datatable>
+      <thead><tr><th>Admission no</th><th>Name</th><th>Semester</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for s in students %}
+        <tr>
+          <td>{{ s.admission_number }}</td>
+          <td>{{ s.full_name }}</td>
+          <td>{{ s.current_semester }}</td>
+          <td><span class="badge text-bg-secondary">{{ s.lifecycle_status }}</span></td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('student_360.profile', student_id=s.id) }}">360 view</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

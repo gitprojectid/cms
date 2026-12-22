@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Faculty Workload Distribution - College ERP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-speedometer2 text-primary me-2"></i>Faculty Teaching Workload Audit</h1>
+            <p class="text-muted small mb-0">Institutional Weekly Lecture Hours, Credit Distribution, and Overload Detection</p>
+        </div>
+        <div>
+            <a href="{{ url_for('faculty_ops.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <h5 class="card-title mb-0"><i class="bi bi-people text-secondary me-2"></i>Teaching Faculty Load Matrix</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Faculty Name</th>
+                            <th>Employee Code</th>
+                            <th>Designation</th>
+                            <th>Department</th>
+                            <th>Weekly Hours</th>
+                            <th>Max Cap</th>
+                            <th>Workload Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr>
+                            <td class="fw-semibold">
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar-sm rounded-circle bg-light text-primary me-2 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; font-weight: bold;">
+                                        {{ row.employee.first_name[0] }}
+                                    </div>
+                                    <div>
+                                        {{ row.employee.full_name }}
+                                        <div class="text-muted small" style="font-size: 0.75rem;">{{ row.employee.email }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><code>{{ row.employee.code }}</code></td>
+                            <td>{{ row.employee.designation or 'Faculty' }}</td>
+                            <td>{{ row.employee.department.name if row.employee.department else '-' }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="fw-bold">{{ row.hours }} hrs</span>
+                                    <div class="progress flex-grow-1" style="height: 6px; width: 80px;">
+                                        {% set pct = (row.hours / (row.employee.max_weekly_hours or 18) * 100)|round %}
+                                        <div class="progress-bar {% if row.overloaded %}bg-danger{% elif pct > 75 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ [pct, 100]|min }}%"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ row.employee.max_weekly_hours or 18 }} hrs</td>
+                            <td>
+                                {% if row.overloaded %}
+                                <span class="badge bg-danger"><i class="bi bi-exclamation-octagon me-1"></i>Overloaded</span>
+                                {% elif row.hours == 0 %}
+                                <span class="badge bg-secondary">Unallocated</span>
+                                {% else %}
+                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Optimal</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">No active teaching faculty records found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

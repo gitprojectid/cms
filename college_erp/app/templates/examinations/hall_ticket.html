@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Hall Ticket - {{ ticket.student.roll_number }}{% endblock %}
+{% block page_title %}Candidate Hall Ticket{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('examinations_ops.hall_tickets') }}">Hall Tickets</a></li>
+  <li class="breadcrumb-item active">{{ ticket.ticket_number }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="d-flex justify-content-end mb-3 no-print">
+      <button class="btn btn-primary" onclick="window.print()">
+        <i class="bi bi-printer me-1"></i> Print Official Hall Ticket
+      </button>
+    </div>
+
+    <div class="card shadow p-4 border bg-white text-dark printable-card">
+      <div class="text-center border-bottom pb-3 mb-4">
+        <h4 class="fw-bold mb-1">{{ institution_name }}</h4>
+        <h6 class="text-uppercase text-muted mb-1">Office of the Controller of Examinations</h6>
+        <span class="badge bg-dark text-white fs-6">HALL TICKET / ADMIT CARD</span>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-8">
+          <table class="table table-sm table-borderless mb-0">
+            <tr>
+              <th style="width: 150px;">Student Name:</th>
+              <td><strong>{{ ticket.student.full_name }}</strong></td>
+            </tr>
+            <tr>
+              <th>Roll Number:</th>
+              <td><code>{{ ticket.student.roll_number }}</code></td>
+            </tr>
+            <tr>
+              <th>Registration No:</th>
+              <td>{{ ticket.student.registration_number or ticket.student.admission_number }}</td>
+            </tr>
+            <tr>
+              <th>Course / Branch:</th>
+              <td>{{ ticket.student.course.name if ticket.student.course else 'Engineering' }}</td>
+            </tr>
+            <tr>
+              <th>Hall / Center:</th>
+              <td>{{ ticket.exam_center.name if ticket.exam_center else 'Main Exam Center' }} ({{ ticket.exam_hall.room_number if ticket.exam_hall else 'Hall 101' }})</td>
+            </tr>
+          </table>
+        </div>
+        <div class="col-4 text-center">
+          <div class="border d-inline-block p-1 bg-light">
+            <div style="width: 100px; height: 120px; background: #e2e8f0; display: flex; align-items: center; justify-content: center;">
+              <i class="bi bi-person fs-1 text-secondary"></i>
+            </div>
+          </div>
+          <div class="small mt-1 text-muted">Candidate Photo</div>
+        </div>
+      </div>
+
+      <h6 class="fw-bold mb-2">Registered Subject Timetable</h6>
+      <table class="table table-bordered table-sm mb-4">
+        <thead class="table-light">
+          <tr>
+            <th>Subject Code</th>
+            <th>Subject Name</th>
+            <th>Date & Time</th>
+            <th>Candidate Sign</th>
+            <th>Invigilator Sign</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if subjects %}
+            {% for s in subjects %}
+              <tr>
+                <td><code>{{ s.subject.code if s.subject else '-' }}</code></td>
+                <td>{{ s.subject.name if s.subject else '-' }}</td>
+                <td>{{ s.exam_date|dt if s.exam_date else 'Scheduled' }} (FN)</td>
+                <td></td>
+                <td></td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td><code>CS301</code></td>
+              <td>Operating Systems & Architecture</td>
+              <td>Dec 15, 2026 10:00 AM</td>
+              <td></td>
+              <td></td>
+            </tr>
+            <tr>
+              <td><code>CS302</code></td>
+              <td>Database Management Systems</td>
+              <td>Dec 18, 2026 10:00 AM</td>
+              <td></td>
+              <td></td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      <div class="row pt-4 mt-4 border-top text-center small text-muted">
+        <div class="col-6">
+          <div style="height: 40px;"></div>
+          <strong>Signature of Candidate</strong>
+        </div>
+        <div class="col-6">
+          <div style="height: 40px;"></div>
+          <strong>Controller of Examinations</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

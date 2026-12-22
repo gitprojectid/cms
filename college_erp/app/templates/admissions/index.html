@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Admissions Management{% endblock %}
+{% block page_title %}Admissions Management{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item active">Admissions</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-2 mb-4">
+  {% for s in statuses %}
+    <div class="col-auto">
+      <a href="{{ url_for('admissions.index', status=s) }}" class="btn btn-sm {% if active_status == s %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        {{ s.replace('_', ' ').title() }} <span class="badge bg-secondary-subtle text-secondary ms-1">{{ counts.get(s, 0) }}</span>
+      </a>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-person-plus text-primary fs-4"></i>
+      <h5 class="card-title mb-0">Admission Applications</h5>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('admissions.merit_list') }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-trophy me-1"></i> Generate Merit List
+      </a>
+      <a href="{{ url_for('admissions.create') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-circle me-1"></i> New Application
+      </a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>App #</th>
+          <th>Applicant Name</th>
+          <th>Applied Course</th>
+          <th>Category</th>
+          <th>HSC %</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if page and page.items %}
+          {% for a in page.items %}
+            <tr>
+              <td><code>{{ a.application_number }}</code></td>
+              <td><strong>{{ a.applicant_name }}</strong></td>
+              <td>{{ a.applied_course.code if a.applied_course else '-' }}</td>
+              <td>{{ a.category or 'General' }}</td>
+              <td>{{ a.hsc_marks or '-' }}</td>
+              <td>
+                <span class="badge {% if a.status == 'admitted' %}bg-success{% elif a.status == 'rejected' %}bg-danger{% elif a.status == 'merit_listed' %}bg-primary{% else %}bg-secondary{% endif %}">
+                  {{ a.status.replace('_', ' ').title() }}
+                </span>
+              </td>
+              <td>{{ a.created_at|dt }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('admissions.detail', admission_id=a.id) }}" class="btn btn-sm btn-outline-primary">
+                  Review <i class="bi bi-arrow-right"></i>
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted">No admission applications found.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

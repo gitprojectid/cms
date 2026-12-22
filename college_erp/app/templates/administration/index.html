@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}System Administration{% endblock %}
+{% block page_title %}System Administration & Server Health{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item active">Administration</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-md-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Active Users</div>
+      <div class="stat-value text-primary">{{ health.users }}</div>
+      <small class="text-muted">{{ health.roles }} Roles Configured</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Database Type</div>
+      <div class="stat-value text-success fs-5 text-truncate" title="{{ health.database }}">{{ health.database }}</div>
+      <small class="text-muted">Local .db Architecture</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">AI Engine Provider</div>
+      <div class="stat-value text-info fs-5">{{ health.ai_provider|upper }}</div>
+      <small class="text-muted">Ollama Local Integration</small>
+    </div>
+  </div>
+  <div class="col-sm-6 col-md-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Environment</div>
+      <div class="stat-value text-warning fs-5">{{ health.environment|upper }}</div>
+      <small class="text-muted">{{ 'Maintenance Mode' if health.maintenance_mode else 'Production Operational' }}</small>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Quick Links -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{{ url_for('administration.users') }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-people-fill me-1"></i> User Directory Management
+  </a>
+  <a href="{{ url_for('administration.roles') }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-shield-lock me-1"></i> Role Permissions Matrix
+  </a>
+  <a href="{{ url_for('administration.backups') }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-database-down me-1"></i> Database Backups
+  </a>
+  <a href="{{ url_for('administration.logs') }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-file-earmark-text me-1"></i> Security & Audit Logs
+  </a>
+  <a href="{{ url_for('administration.integrations') }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-plug me-1"></i> Integrations
+  </a>
+  <form method="POST" action="{{ url_for('administration.trigger_backup') }}" class="ms-auto">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary btn-sm">
+      <i class="bi bi-cloud-arrow-down me-1"></i> Snapshot Database Backup
+    </button>
+  </form>
+</div>
+
+<!-- Recent Security Audit Log -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3">
+    <h5 class="card-title mb-0"><i class="bi bi-shield-check text-success me-2"></i>Recent Administrative Audit Trail</h5>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Timestamp</th>
+          <th>Action</th>
+          <th>Resource</th>
+          <th>Record ID</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if recent_audit %}
+          {% for log in recent_audit %}
+            <tr>
+              <td>{{ log.created_at|dt('%Y-%m-%d %H:%M:%S') if log.created_at else '-' }}</td>
+              <td><span class="badge bg-secondary-subtle text-secondary">{{ log.action }}</span></td>
+              <td><strong>{{ log.resource_type }}</strong></td>
+              <td><code>{{ log.resource_id or '-' }}</code></td>
+              <td>{{ log.details or '-' }}</td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="5" class="text-center py-4 text-muted">No audit log entries yet.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

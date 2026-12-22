@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Daily Fee Collection Report{% endblock %}
+{% block page_title %}Daily Fee Collection Report{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('fees_ops.counter') }}">Fee Counter</a></li>
+  <li class="breadcrumb-item active">Collection Report</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm stat-card p-4">
+      <div class="stat-label">Total Realized Collections</div>
+      <div class="stat-value text-success fs-3">{{ total|money }}</div>
+      <small class="text-muted">Filtered by payment method: {{ method|upper }}</small>
+    </div>
+  </div>
+  <div class="col-md-6 d-flex align-items-center justify-content-end">
+    <div class="btn-group">
+      <a href="{{ url_for('fees_ops.collection_report', method='all') }}" class="btn btn-sm {% if method == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">All Modes</a>
+      <a href="{{ url_for('fees_ops.collection_report', method='cash') }}" class="btn btn-sm {% if method == 'cash' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Cash</a>
+      <a href="{{ url_for('fees_ops.collection_report', method='upi') }}" class="btn btn-sm {% if method == 'upi' %}btn-primary{% else %}btn-outline-secondary{% endif %}">UPI</a>
+      <a href="{{ url_for('fees_ops.collection_report', method='net_banking') }}" class="btn btn-sm {% if method == 'net_banking' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Net Banking</a>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+    <h5 class="card-title mb-0"><i class="bi bi-journal-text text-primary me-2"></i>Collection Transactions</h5>
+    <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i> Print
+    </button>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Student Name</th>
+          <th>Roll No</th>
+          <th>Method</th>
+          <th>Reference #</th>
+          <th class="text-end">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if page and page.items %}
+          {% for p in page.items %}
+            <tr>
+              <td>{{ p.paid_on|dt }}</td>
+              <td><strong>{{ p.student.full_name if p.student else '-' }}</strong></td>
+              <td><code>{{ p.student.roll_number if p.student else '-' }}</code></td>
+              <td><span class="badge bg-secondary-subtle text-secondary">{{ p.payment_method|upper }}</span></td>
+              <td><code>{{ p.transaction_ref or '-' }}</code></td>
+              <td class="text-end"><strong>{{ p.amount|money }}</strong></td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center py-4 text-muted">No fee transactions logged for this criteria.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.title }}{% endblock %}
+{% block page_title %}{{ cfg.title }}{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="#">{{ cfg.group }}</a></li>
+  <li class="breadcrumb-item active">{{ cfg.title }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi {{ cfg.icon }} fs-4 text-primary"></i>
+      <div>
+        <h5 class="card-title mb-0">{{ cfg.title }}</h5>
+        {% if cfg.intro %}<small class="text-muted">{{ cfg.intro }}</small>{% endif %}
+      </div>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% if cfg.can_create %}
+        <a href="{{ url_for(cfg.name + '.create') }}" class="btn btn-primary btn-sm">
+          <i class="bi bi-plus-circle me-1"></i> New {{ cfg.title[:-1] if cfg.title.endswith('s') else cfg.title }}
+        </a>
+      {% endif %}
+      <div class="dropdown">
+        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+          <i class="bi bi-download me-1"></i> Export
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="{{ url_for(cfg.name + '.index', export='csv', q=q, **active_filters) }}"><i class="bi bi-filetype-csv me-2"></i>Export CSV</a></li>
+          <li><a class="dropdown-item" href="{{ url_for(cfg.name + '.index', export='excel', q=q, **active_filters) }}"><i class="bi bi-file-earmark-excel me-2"></i>Export Excel</a></li>
+          <li><a class="dropdown-item" href="{{ url_for(cfg.name + '.index', export='pdf', q=q, **active_filters) }}"><i class="bi bi-filetype-pdf me-2"></i>Export PDF</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-body border-bottom bg-light-subtle">
+    <form method="GET" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" class="form-control" placeholder="Search..." value="{{ q }}">
+        </div>
+      </div>
+      {% for field, options in filter_options.items() %}
+        <div class="col-md-3">
+          <select name="{{ field }}" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All {{ field.replace('_', ' ').title() }}</option>
+            {% for val, label in options %}
+              <option value="{{ val }}" {% if active_filters.get(field) == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endfor %}
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-secondary">Filter</button>
+        {% if q or active_filters.values()|select|list %}
+          <a href="{{ url_for(cfg.name + '.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          {% for col in cfg.columns %}
+            <th>{{ col.label }}</th>
+          {% endfor %}
+          <th class="text-end" style="width: 140px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if rows %}
+          {% for row in rows %}
+            <tr>
+              {% for cell in row.cells %}
+                <td>
+                  {% if cell is sameas true %}
+                    <span class="badge bg-success-subtle text-success">Yes</span>
+                  {% elif cell is sameas false %}
+                    <span class="badge bg-secondary-subtle text-secondary">No</span>
+                  {% elif cell is none %}
+                    <span class="text-muted">-</span>
+                  {% else %}
+                    {{ cell }}
+                  {% endif %}
+                </td>
+              {% endfor %}
+              <td class="text-end">
+                <a href="{{ url_for(cfg.name + '.detail', item_id=row.id) }}" class="btn btn-sm btn-outline-secondary p-1 px-2" title="View Details">
+                  <i class="bi bi-eye"></i>
+                </a>
+                {% if cfg.can_edit %}
+                  <a href="{{ url_for(cfg.name + '.edit', item_id=row.id) }}" class="btn btn-sm btn-outline-primary p-1 px-2" title="Edit">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                {% endif %}
+                {% if cfg.can_delete %}
+                  <form method="POST" action="{{ url_for(cfg.name + '.delete', item_id=row.id) }}" class="d-inline" data-confirm="Are you sure you want to delete this record?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger p-1 px-2" title="Delete">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="{{ cfg.columns|length + 1 }}" class="text-center py-5 text-muted">
+              <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+              No records found.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page and page.pages > 1 %}
+    <div class="card-footer bg-body d-flex justify-content-between align-items-center py-2">
+      <small class="text-muted">Showing {{ page.items|length }} of {{ page.total }} records</small>
+      <nav aria-label="Pagination">
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if not page.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for(cfg.name + '.index', page=page.prev_num, q=q, **active_filters) }}">Prev</a>
+          </li>
+          {% for p in page.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+              <li class="page-item {% if p == page.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for(cfg.name + '.index', page=p, q=q, **active_filters) }}">{{ p }}</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {% if not page.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for(cfg.name + '.index', page=page.next_num, q=q, **active_filters) }}">Next</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

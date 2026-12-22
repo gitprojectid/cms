@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Attendance Entry{% endblock %}
+{% block page_title %}Daily Attendance Entry{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item active">Attendance Entry</li>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3">
+    <h5 class="card-title mb-0"><i class="bi bi-calendar-check text-primary me-2"></i>Subject Period Attendance</h5>
+  </div>
+  <div class="card-body p-4 bg-light-subtle border-bottom">
+    <form method="GET" class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Class Section</label>
+        <select name="section_id" class="form-select form-select-sm" required>
+          <option value="">-- Select Section --</option>
+          {% for s in sections %}
+            <option value="{{ s.id }}" {% if section_id|string == s.id|string %}selected{% endif %}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Subject</label>
+        <select name="subject_id" class="form-select form-select-sm" required>
+          <option value="">-- Select Subject --</option>
+          {% for sub in subjects %}
+            <option value="{{ sub.id }}" {% if subject_id|string == sub.id|string %}selected{% endif %}>{{ sub.code }} - {{ sub.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Date</label>
+        <input type="date" name="date" class="form-control form-control-sm" value="{{ entry_date }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Period #</label>
+        <input type="number" name="period_number" class="form-control form-control-sm" value="{{ period_number }}">
+      </div>
+      <div class="col-md-1">
+        <button type="submit" class="btn btn-primary btn-sm w-100">Load</button>
+      </div>
+    </form>
+  </div>
+
+  {% if students %}
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="section_id" value="{{ section_id }}">
+      <input type="hidden" name="subject_id" value="{{ subject_id }}">
+      <input type="hidden" name="date" value="{{ entry_date }}">
+      <input type="hidden" name="period_number" value="{{ period_number }}">
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 100px;">Roll No</th>
+              <th>Student Name</th>
+              <th>Admission No</th>
+              <th style="width: 250px;">Status</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for st in students %}
+              {% set cur_status = existing.get(st.id, 'present') %}
+              <tr>
+                <td><strong>{{ st.roll_number or '-' }}</strong></td>
+                <td>{{ st.full_name }}</td>
+                <td><code>{{ st.admission_number }}</code></td>
+                <td>
+                  <div class="btn-group btn-group-sm w-100" role="group">
+                    <input type="radio" class="btn-check" name="status_{{ st.id }}" id="pres_{{ st.id }}" value="present" {% if cur_status == 'present' %}checked{% endif %}>
+                    <label class="btn btn-outline-success" for="pres_{{ st.id }}">Present</label>
+
+                    <input type="radio" class="btn-check" name="status_{{ st.id }}" id="abs_{{ st.id }}" value="absent" {% if cur_status == 'absent' %}checked{% endif %}>
+                    <label class="btn btn-outline-danger" for="abs_{{ st.id }}">Absent</label>
+
+                    <input type="radio" class="btn-check" name="status_{{ st.id }}" id="od_{{ st.id }}" value="od" {% if cur_status == 'od' %}checked{% endif %}>
+                    <label class="btn btn-outline-warning" for="od_{{ st.id }}">On-Duty</label>
+                  </div>
+                </td>
+                <td>
+                  <input type="text" name="remarks_{{ st.id }}" class="form-control form-control-sm" placeholder="Optional remark...">
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-footer bg-body d-flex justify-content-end p-3">
+        <button type="submit" class="btn btn-primary px-4">
+          <i class="bi bi-save me-1"></i> Save Attendance
+        </button>
+      </div>
+    </form>
+  {% elif section_id and subject_id %}
+    <div class="card-body text-center py-5 text-muted">
+      No enrolled students found in this section.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

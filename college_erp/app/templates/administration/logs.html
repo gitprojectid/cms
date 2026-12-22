@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}System Audit Logs{% endblock %}
+{% block page_title %}Security Audit & Access Logs{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('administration.index') }}">Administration</a></li>
+  <li class="breadcrumb-item active">Audit Logs</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3">
+        <h5 class="card-title mb-0"><i class="bi bi-shield-check text-primary me-2"></i>Audit Trail Log</h5>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Timestamp</th>
+              <th>Action</th>
+              <th>Resource</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in audit_page.items %}
+              <tr>
+                <td>{{ a.created_at|dt('%Y-%m-%d %H:%M:%S') if a.created_at else '-' }}</td>
+                <td><span class="badge bg-secondary-subtle text-secondary">{{ a.action }}</span></td>
+                <td><strong>{{ a.resource_type }}</strong> #{{ a.resource_id or '' }}</td>
+                <td class="text-truncate" style="max-width: 250px;">{{ a.details }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3">
+        <h5 class="card-title mb-0"><i class="bi bi-hdd-network text-info me-2"></i>HTTP Access Log</h5>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Time</th>
+              <th>IP</th>
+              <th>Path</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ac in access_page.items %}
+              <tr>
+                <td>{{ ac.created_at|dt('%H:%M:%S') if ac.created_at else '-' }}</td>
+                <td><code>{{ ac.ip_address }}</code></td>
+                <td class="text-truncate" style="max-width: 150px;">{{ ac.path }}</td>
+                <td>
+                  <span class="badge {% if ac.status_code == 200 %}bg-success-subtle text-success{% elif ac.status_code >= 400 %}bg-danger-subtle text-danger{% else %}bg-secondary{% endif %}">
+                    {{ ac.status_code }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

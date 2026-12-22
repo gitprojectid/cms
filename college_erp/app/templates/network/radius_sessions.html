@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}RADIUS Active Wi-Fi Sessions{% endblock %}
+{% block page_title %}RADIUS Active Wi-Fi Sessions{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('network_management.dashboard') }}">Network</a></li>
+  <li class="breadcrumb-item active">RADIUS Sessions</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Active Clients</div>
+      <div class="stat-value text-primary">{{ active_count }}</div>
+      <small class="text-muted">Authenticated on 802.1X</small>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Total Traffic Transferred</div>
+      <div class="stat-value text-success">{{ total_data_gb }} <small class="fs-6">GB</small></div>
+      <small class="text-muted">Accounting In/Out octets</small>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">RADIUS Server Status</div>
+      <div class="stat-value text-info"><i class="bi bi-shield-lock-fill me-1"></i>Enforcing</div>
+      <small class="text-muted">Hours: 06:00-22:00 for students</small>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3">
+    <h5 class="card-title mb-0"><i class="bi bi-wifi text-primary me-2"></i>Connected Wi-Fi Clients & Authentication Logs</h5>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Username</th>
+          <th>Framed IP</th>
+          <th>MAC Address</th>
+          <th>Data In (KB)</th>
+          <th>Data Out (KB)</th>
+          <th>Status</th>
+          <th>Connected Since</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if sessions %}
+          {% for s in sessions %}
+            <tr>
+              <td><strong>{{ s.username }}</strong></td>
+              <td><code>{{ s.framed_ip or '192.168.10.x' }}</code></td>
+              <td><small class="text-muted">{{ s.mac_address }}</small></td>
+              <td>{{ (s.bytes_in / 1024)|round(1) }} KB</td>
+              <td>{{ (s.bytes_out / 1024)|round(1) }} KB</td>
+              <td>
+                {% if s.status == 'active' %}
+                  <span class="badge bg-success">Active</span>
+                {% elif s.status == 'disconnected' %}
+                  <span class="badge bg-danger">Disconnected</span>
+                {% else %}
+                  <span class="badge bg-secondary">Stopped</span>
+                {% endif %}
+              </td>
+              <td>{{ s.started_at|dt('%Y-%m-%d %H:%M') if s.started_at else '-' }}</td>
+              <td class="text-end">
+                {% if s.status == 'active' %}
+                  <form method="POST" action="{{ url_for('network_management.disconnect_session', session_id=s.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Disconnect device from network">
+                      Disconnect
+                    </button>
+                  </form>
+                {% else %}
+                  <span class="text-muted small">Terminated</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted">No RADIUS sessions recorded yet.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

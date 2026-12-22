@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Role Permissions - {{ role.name }}{% endblock %}
+{% block page_title %}Role Permissions Matrix{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('administration.roles') }}">Roles</a></li>
+  <li class="breadcrumb-item active">{{ role.name }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+    <h5 class="card-title mb-0">Permissions for Role: <strong>{{ role.name }}</strong> (<code>{{ role.code }}</code>)</h5>
+    <a href="{{ url_for('administration.roles') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+  </div>
+  <div class="card-body p-4">
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% for mod, perms in modules.items() %}
+        <div class="mb-4">
+          <h6 class="fw-bold text-primary border-bottom pb-1 mb-2">{{ mod|capitalize }} Module</h6>
+          <div class="row g-2">
+            {% for p in perms %}
+              <div class="col-md-3">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="permissions" value="{{ p.id }}" id="perm_{{ p.id }}"
+                         {% if p in role.permissions %}checked{% endif %}>
+                  <label class="form-check-label small" for="perm_{{ p.id }}">
+                    {{ p.name }} (<code>{{ p.code }}</code>)
+                  </label>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+      <hr>
+      <div class="d-flex justify-content-end">
+        <button type="submit" class="btn btn-primary px-4">Update Permissions</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Attendance Report - {{ student.full_name }}{% endblock %}
+{% block page_title %}Student Attendance Report{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('attendance_ops.entry') }}">Attendance</a></li>
+  <li class="breadcrumb-item active">{{ student.roll_number }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card shadow-sm p-4 bg-body h-100">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <i class="bi bi-person-circle fs-1 text-primary"></i>
+        <div>
+          <h5 class="mb-0 fw-bold">{{ student.full_name }}</h5>
+          <small class="text-muted">{{ student.roll_number }} · {{ student.course.name if student.course else '' }}</small>
+        </div>
+      </div>
+      <hr>
+      <div class="d-flex justify-content-between mb-2">
+        <span class="text-muted">Total Classes Conducted:</span>
+        <strong>{{ summary.total }}</strong>
+      </div>
+      <div class="d-flex justify-content-between mb-2">
+        <span class="text-muted">Classes Attended:</span>
+        <strong class="text-success">{{ summary.attended }}</strong>
+      </div>
+      <div class="d-flex justify-content-between mb-2">
+        <span class="text-muted">Classes Absent:</span>
+        <strong class="text-danger">{{ summary.absent }}</strong>
+      </div>
+      <div class="d-flex justify-content-between mb-3">
+        <span class="text-muted">Overall Percentage:</span>
+        <strong class="fs-5 {% if summary.eligible %}text-success{% else %}text-danger{% endif %}">{{ summary.percent }}%</strong>
+      </div>
+      <div class="alert {% if summary.eligible %}alert-success{% else %}alert-danger{% endif %} small mb-0">
+        <i class="bi {% if summary.eligible %}bi-check-circle-fill{% else %}bi-exclamation-triangle-fill{% endif %} me-1"></i>
+        {% if summary.eligible %}Eligible for Semester Examinations (>= 75%){% else %}Attendance Shortage (&lt; 75%){% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-body py-3">
+        <h5 class="card-title mb-0"><i class="bi bi-bar-chart-steps text-primary me-2"></i>Subject-Wise Attendance Breakdown</h5>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Subject</th>
+              <th>Total</th>
+              <th>Attended</th>
+              <th>Absent</th>
+              <th>Percentage</th>
+              <th>Exam Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if subject_rows %}
+              {% for row in subject_rows %}
+                <tr>
+                  <td><strong>{{ row.subject.name if row.subject else 'Subject ' ~ row.subject_id }}</strong></td>
+                  <td>{{ row.total }}</td>
+                  <td class="text-success">{{ row.attended }}</td>
+                  <td class="text-danger">{{ row.absent }}</td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="progress flex-grow-1" style="height: 6px; width: 60px;">
+                        <div class="progress-bar {% if row.eligible %}bg-success{% else %}bg-danger{% endif %}" style="width: {{ row.percent }}%;"></div>
+                      </div>
+                      <strong>{{ row.percent }}%</strong>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge {% if row.eligible %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">
+                      {{ 'Eligible' if row.eligible else 'Condonation' }}
+                    </span>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="6" class="text-center py-4 text-muted">No attendance history logged yet.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

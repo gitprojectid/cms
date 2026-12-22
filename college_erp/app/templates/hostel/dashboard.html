@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Hostel Management - College ERP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-houses text-primary me-2"></i>Hostel & Residential Accommodation</h1>
+            <p class="text-muted small mb-0">Block Management, Room Allocations, Occupancy Rates, and Warden Clearances</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#allocateBedModal">
+                <i class="bi bi-person-plus me-1"></i> Allocate Bed
+            </button>
+            <a href="{{ url_for('hostel_block.list') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-building me-1"></i> Blocks
+            </a>
+            <a href="{{ url_for('hostel_room.list') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-door-open me-1"></i> Rooms
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Total Capacity</div>
+                    <div class="h3 mb-0 fw-bold">{{ total_beds }}</div>
+                    <div class="small text-muted">Beds across all blocks</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-success border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Occupied Beds</div>
+                    <div class="h3 mb-0 fw-bold text-success">{{ occupied }}</div>
+                    <div class="small text-muted">{{ total_beds - occupied }} beds available</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-info border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Overall Occupancy</div>
+                    <div class="h3 mb-0 fw-bold text-info">{{ occupancy }}%</div>
+                    <div class="progress mt-2" style="height: 6px;">
+                        <div class="progress-bar bg-info" style="width: {{ occupancy }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Pending Gate Passes / Leave</div>
+                    <div class="h3 mb-0 fw-bold text-warning">{{ pending_leave }}</div>
+                    <div class="small text-muted">Awaiting warden approval</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hostel Blocks Overview -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <h5 class="card-title mb-0"><i class="bi bi-building-check text-secondary me-2"></i>Hostel Residential Blocks</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Block Name</th>
+                            <th>Code</th>
+                            <th>Type</th>
+                            <th>Warden / Contact</th>
+                            <th>Rooms</th>
+                            <th>Capacity / Occupied</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in blocks %}
+                        <tr>
+                            <td class="fw-semibold">{{ b.name }}</td>
+                            <td><code>{{ b.code }}</code></td>
+                            <td><span class="badge bg-light text-dark border text-capitalize">{{ b.block_type or 'Co-ed' }}</span></td>
+                            <td>{{ b.warden_name or '-' }} <div class="small text-muted">{{ b.warden_phone or '' }}</div></td>
+                            <td>{{ b.rooms|length if b.rooms else '-' }}</td>
+                            <td>
+                                <div>{{ b.occupied or 0 }} / {{ b.capacity or 0 }}</div>
+                                <div class="progress" style="height: 5px; width: 100px;">
+                                    {% set bpct = ((b.occupied or 0) / (b.capacity or 1) * 100)|round %}
+                                    <div class="progress-bar bg-primary" style="width: {{ bpct }}%"></div>
+                                </div>
+                            </td>
+                            <td><span class="badge bg-success">Operational</span></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">No hostel blocks configured yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Allocate Bed -->
+<div class="modal fade" id="allocateBedModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('hostel_ops.allocate') }}" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-door-closed text-primary me-2"></i>Allocate Hostel Room</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Student ID</label>
+                    <input type="number" name="student_id" class="form-control" required placeholder="Enter student ID">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Room ID</label>
+                    <input type="number" name="room_id" class="form-control" required placeholder="Enter hostel room ID">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Bed Number / Label</label>
+                    <input type="text" name="bed_number" class="form-control" placeholder="e.g. Bed-A">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i> Confirm Allocation</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

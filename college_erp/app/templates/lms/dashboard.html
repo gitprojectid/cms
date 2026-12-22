@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Learning Management System (LMS) - College ERP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-mortarboard text-primary me-2"></i>Campus Learning Management System</h1>
+            <p class="text-muted small mb-0">Course Materials, Virtual Classes, Discussion Forums, and Interactive Quizzes</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('course_material.create') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-cloud-arrow-up me-1"></i> Upload Course Material
+            </a>
+            <a href="{{ url_for('online_class.list') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-camera-video me-1"></i> Virtual Classes
+            </a>
+            <a href="{{ url_for('quiz.list') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-question-diamond me-1"></i> Quizzes
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Course Notes & Files</div>
+                    <div class="h3 mb-0 fw-bold">{{ materials }}</div>
+                    <div class="small text-muted">Slides, PDFs, and reference code</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-success border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Live Classes Scheduled</div>
+                    <div class="h3 mb-0 fw-bold text-success">{{ classes }}</div>
+                    <div class="small text-muted">Webinars & lab demonstrations</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-info border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Active Quizzes</div>
+                    <div class="h3 mb-0 fw-bold text-info">{{ quizzes }}</div>
+                    <div class="small text-muted">{{ attempts }} student attempts</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Discussion Threads</div>
+                    <div class="h3 mb-0 fw-bold text-warning">{{ threads }}</div>
+                    <div class="small text-muted">Peer Q&A and doubt clearing</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Materials -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0"><i class="bi bi-file-earmark-text text-primary me-2"></i>Recent Course Materials</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Subject</th>
+                                    <th>Type</th>
+                                    <th>Access</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for m in recent %}
+                                <tr>
+                                    <td class="fw-semibold">{{ m.title }}</td>
+                                    <td>{{ m.subject.name if m.subject else 'General' }}</td>
+                                    <td><span class="badge bg-light text-dark border text-uppercase">{{ m.material_type or 'PDF' }}</span></td>
+                                    <td>
+                                        <a href="{{ m.file_url or '#' }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                            <i class="bi bi-download me-1"></i> Download
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">No course materials uploaded yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Online Classes -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0"><i class="bi bi-camera-video text-success me-2"></i>Upcoming Live Sessions</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for c in upcoming %}
+                        <div class="list-group-item py-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-semibold">{{ c.title }}</span>
+                                <span class="badge bg-success-subtle text-success border border-success">Scheduled</span>
+                            </div>
+                            <div class="small text-muted mb-2"><i class="bi bi-clock me-1"></i>{{ c.scheduled_at.strftime('%Y-%m-%d %H:%M') if c.scheduled_at else 'TBA' }}</div>
+                            <a href="{{ c.meeting_url or '#' }}" class="btn btn-sm btn-outline-success" target="_blank">
+                                <i class="bi bi-box-arrow-up-right me-1"></i> Join Virtual Classroom
+                            </a>
+                        </div>
+                        {% else %}
+                        <div class="p-4 text-center text-muted">No upcoming live sessions scheduled.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

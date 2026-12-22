@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Student ID Card - {{ student.full_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-person-badge text-primary me-2"></i>Institutional Smart Identity Card</h1>
+            <p class="text-muted small mb-0">Official Digital ID Card & Verification Token</p>
+        </div>
+        <div>
+            <button onclick="window.print()" class="btn btn-outline-primary btn-sm me-2">
+                <i class="bi bi-printer me-1"></i> Print / Save PDF
+            </button>
+            <a href="{{ url_for('students_ops.profile', student_id=student.id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Profile
+            </a>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-5">
+            <!-- ID Card Front -->
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden mb-4" style="background: linear-gradient(135deg, #0d6efd 0%, #0a4299 100%); color: white;">
+                <div class="card-header border-0 bg-transparent py-3 px-4 text-center border-bottom border-light border-opacity-25">
+                    <div class="d-flex align-items-center justify-content-center gap-2 mb-1">
+                        <i class="bi bi-mortarboard-fill fs-3 text-warning"></i>
+                        <span class="fw-bold tracking-wide fs-5">APEX INSTITUTE OF TECHNOLOGY</span>
+                    </div>
+                    <div class="small text-white-50 text-uppercase letter-spacing-1">Affiliated with State Technical University • NAAC A++</div>
+                </div>
+
+                <div class="card-body p-4 text-center">
+                    <div class="position-relative d-inline-block mb-3">
+                        <div class="rounded-circle bg-white p-1 shadow">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center bg-light text-primary" style="width: 110px; height: 110px; font-size: 2.75rem; font-weight: 700;">
+                                {{ student.first_name[0] }}{{ student.last_name[0] if student.last_name else '' }}
+                            </div>
+                        </div>
+                        <span class="position-absolute bottom-0 end-0 badge rounded-pill bg-success border border-white">
+                            ACTIVE
+                        </span>
+                    </div>
+
+                    <h4 class="fw-bold mb-1">{{ student.full_name }}</h4>
+                    <p class="text-warning fw-semibold mb-3">{{ student.enrollment_number or student.admission_number }}</p>
+
+                    <div class="bg-white text-dark rounded-3 p-3 text-start shadow-sm mb-3">
+                        <div class="row g-2 small">
+                            <div class="col-5 text-muted">Department:</div>
+                            <div class="col-7 fw-semibold">{{ student.department.name if student.department else 'Engineering' }}</div>
+
+                            <div class="col-5 text-muted">Program:</div>
+                            <div class="col-7 fw-semibold">{{ student.program.name if student.program else 'Undergraduate' }}</div>
+
+                            <div class="col-5 text-muted">Batch:</div>
+                            <div class="col-7 fw-semibold">{{ student.batch.name if student.batch else '2024-2028' }}</div>
+
+                            <div class="col-5 text-muted">Blood Group:</div>
+                            <div class="col-7 fw-semibold text-danger">{{ student.blood_group or 'O+' }}</div>
+
+                            <div class="col-5 text-muted">Emergency Ph:</div>
+                            <div class="col-7 fw-semibold">{{ student.emergency_contact_phone or student.phone or '+91 9876543210' }}</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-2 px-2 border-top border-light border-opacity-25">
+                        <div class="text-start">
+                            <div class="text-white-50 small" style="font-size: 0.7rem;">DIGITAL VERIFY TOKEN</div>
+                            <code class="text-warning small fw-bold">{{ verify_token }}</code>
+                        </div>
+                        <div class="text-end">
+                            <i class="bi bi-qr-code fs-1 text-white opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-dark bg-opacity-25 border-0 py-2 px-4 text-center">
+                    <small class="text-white-50" style="font-size: 0.72rem;">If found, please return to Apex Institute Campus Security Gate 1</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

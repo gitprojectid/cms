@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Campus Transport Fleet - College ERP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-bus-front text-primary me-2"></i>Campus Fleet & Transport Operations</h1>
+            <p class="text-muted small mb-0">Vehicle Fleet, Route Network, Bus Passes, and Fleet Maintenance</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('transport_ops.gps') }}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-geo-alt me-1"></i> Live GPS Map
+            </a>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#issuePassModal">
+                <i class="bi bi-ticket-perforated me-1"></i> Issue Bus Pass
+            </button>
+            <a href="{{ url_for('transport_route.list') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-signpost-split me-1"></i> Routes
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Campus Fleet</div>
+                    <div class="h3 mb-0 fw-bold">{{ vehicles|length }}</div>
+                    <div class="small text-muted">Buses, vans & shuttles</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-success border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Active Routes</div>
+                    <div class="h3 mb-0 fw-bold text-success">{{ routes|length }}</div>
+                    <div class="small text-muted">Covering city & suburbs</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-info border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Active Pass Holders</div>
+                    <div class="h3 mb-0 fw-bold text-info">{{ allocations }}</div>
+                    <div class="small text-muted">Students & staff commuters</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Insurance Alerts</div>
+                    <div class="h3 mb-0 fw-bold text-warning">{{ expiring|length }}</div>
+                    <div class="small text-muted">Due for renewal</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Fleet Status -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0"><i class="bi bi-truck text-secondary me-2"></i>Campus Vehicle Roster</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Registration No</th>
+                                    <th>Type / Model</th>
+                                    <th>Driver</th>
+                                    <th>Capacity</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for v in vehicles %}
+                                <tr>
+                                    <td class="fw-semibold"><code>{{ v.registration_number }}</code></td>
+                                    <td>{{ v.vehicle_type or 'Bus' }} <span class="text-muted small">({{ v.model or '-' }})</span></td>
+                                    <td>{{ v.driver_name or 'Unassigned' }} <div class="text-muted small">{{ v.driver_phone or '' }}</div></td>
+                                    <td>{{ v.capacity or 40 }} seats</td>
+                                    <td>
+                                        <span class="badge {% if v.status == 'active' %}bg-success{% elif v.status == 'maintenance' %}bg-warning text-dark{% else %}bg-secondary{% endif %} text-capitalize">
+                                            {{ v.status or 'Active' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">No vehicles in fleet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Routes -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0"><i class="bi bi-signpost text-primary me-2"></i>Transit Routes</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for r in routes %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                            <div>
+                                <div class="fw-semibold">{{ r.name }}</div>
+                                <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ r.start_point }} &rarr; {{ r.end_point }}</div>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-light text-dark border">₹ {{ "%.0f"|format(r.fare or 0) }} / term</span>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="p-4 text-center text-muted">No transit routes configured.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Issue Pass -->
+<div class="modal fade" id="issuePassModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('transport_ops.allocate') }}" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-ticket text-primary me-2"></i>Issue Transport Pass</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Student ID</label>
+                    <input type="number" name="student_id" class="form-control" required placeholder="Enter student ID">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Route</label>
+                    <select name="route_id" class="form-select" required>
+                        <option value="">Select Route...</option>
+                        {% for r in routes %}
+                        <option value="{{ r.id }}">{{ r.name }} ({{ r.start_point }} - {{ r.end_point }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i> Issue Pass</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

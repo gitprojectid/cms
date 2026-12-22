@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Parent Portal{% endblock %}
+{% block page_title %}Parent Digital Portal{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item active">Parent Portal</li>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3">
+    <h5 class="card-title mb-0"><i class="bi bi-people text-primary me-2"></i>Linked Students</h5>
+  </div>
+  <div class="card-body p-4">
+    {% if children %}
+      <div class="row g-4">
+        {% for c in children %}
+          <div class="col-md-6 col-xl-4">
+            <div class="card shadow-sm h-100 p-3 border">
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <i class="bi bi-person-circle fs-1 text-primary"></i>
+                <div>
+                  <h5 class="mb-0 fw-bold">{{ c.student.full_name }}</h5>
+                  <small class="text-muted">Roll No: {{ c.student.roll_number }}</small>
+                </div>
+              </div>
+              <div class="small mb-3">
+                <div>Course: <strong>{{ c.student.course.name if c.student.course else '-' }}</strong></div>
+                <div>Relation: <span class="badge bg-secondary-subtle text-secondary">{{ c.relation }}</span></div>
+              </div>
+              <a href="{{ url_for('portal.child', student_id=c.student.id) }}" class="btn btn-primary btn-sm w-100">
+                View Academic Progress & Attendance <i class="bi bi-arrow-right ms-1"></i>
+              </a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="text-center py-5 text-muted">
+        No student accounts are currently linked to your parent profile.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

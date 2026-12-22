@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if obj else 'New' }} {{ cfg.title }}{% endblock %}
+{% block page_title %}{{ 'Edit' if obj else 'New' }} {{ cfg.title }}{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="#">{{ cfg.group }}</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for(cfg.name + '.index') }}">{{ cfg.title }}</a></li>
+  <li class="breadcrumb-item active">{{ 'Edit #' ~ obj.id if obj else 'Create' }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9 col-xl-8">
+    <div class="card shadow-sm">
+      <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+        <h5 class="card-title mb-0">
+          <i class="bi {{ cfg.icon }} text-primary me-2"></i>
+          {{ 'Edit' if obj else 'Create' }} {{ cfg.title }}
+        </h5>
+        <a href="{{ url_for(cfg.name + '.index') }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left me-1"></i> Back to List
+        </a>
+      </div>
+      <div class="card-body p-4">
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            {% for field in cfg.form_fields %}
+              <div class="{% if field.type == 'textarea' %}col-12{% else %}col-md-6{% endif %}">
+                {% if field.type == 'checkbox' %}
+                  <div class="form-check mt-4">
+                    <input class="form-check-input" type="checkbox" name="{{ field.name }}" id="{{ field.name }}"
+                           {% if form_values.get(field.name) %}checked{% endif %}>
+                    <label class="form-check-label fw-semibold" for="{{ field.name }}">
+                      {{ field.label }}
+                    </label>
+                  </div>
+                {% else %}
+                  <label class="form-label small fw-semibold" for="{{ field.name }}">
+                    {{ field.label }} {% if field.required %}<span class="text-danger">*</span>{% endif %}
+                  </label>
+                  {% if field.type == 'textarea' %}
+                    <textarea class="form-control" name="{{ field.name }}" id="{{ field.name }}" rows="3"
+                              {% if field.required %}required{% endif %}>{{ form_values.get(field.name, '') }}</textarea>
+                  {% elif field.type == 'select' %}
+                    <select class="form-select" name="{{ field.name }}" id="{{ field.name }}"
+                            {% if field.required %}required{% endif %}>
+                      <option value="">-- Select {{ field.label }} --</option>
+                      {% for val, opt_label in form_options.get(field.name, []) %}
+                        <option value="{{ val }}" {% if form_values.get(field.name)|string == val|string %}selected{% endif %}>
+                          {{ opt_label }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  {% elif field.type == 'date' %}
+                    <input type="date" class="form-control" name="{{ field.name }}" id="{{ field.name }}"
+                           value="{{ form_values.get(field.name, '') }}" {% if field.required %}required{% endif %}>
+                  {% elif field.type == 'number' %}
+                    <input type="number" step="any" class="form-control" name="{{ field.name }}" id="{{ field.name }}"
+                           value="{{ form_values.get(field.name, '') }}" {% if field.required %}required{% endif %}>
+                  {% elif field.type == 'email' %}
+                    <input type="email" class="form-control" name="{{ field.name }}" id="{{ field.name }}"
+                           value="{{ form_values.get(field.name, '') }}" {% if field.required %}required{% endif %}>
+                  {% else %}
+                    <input type="text" class="form-control" name="{{ field.name }}" id="{{ field.name }}"
+                           value="{{ form_values.get(field.name, '') }}" {% if field.required %}required{% endif %}>
+                  {% endif %}
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+          <hr class="my-4">
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{{ url_for(cfg.name + '.index') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-check-circle me-1"></i> Save {{ cfg.title }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

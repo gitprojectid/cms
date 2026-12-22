@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Campus Network Topology{% endblock %}
+{% block page_title %}Campus Network Topology{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('network_management.dashboard') }}">Network</a></li>
+  <li class="breadcrumb-item active">Topology</li>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+    <h5 class="card-title mb-0"><i class="bi bi-diagram-3 text-primary me-2"></i>Institutional Core & Distribution Architecture</h5>
+    <div class="d-flex gap-2">
+      <span class="badge bg-success-subtle text-success"><i class="bi bi-circle-fill me-1" style="font-size: .6rem;"></i>Core Switched</span>
+      <span class="badge bg-primary-subtle text-primary"><i class="bi bi-circle-fill me-1" style="font-size: .6rem;"></i>Distribution Fibers</span>
+      <span class="badge bg-info-subtle text-info"><i class="bi bi-circle-fill me-1" style="font-size: .6rem;"></i>Access Wi-Fi APs</span>
+    </div>
+  </div>
+  <div class="card-body p-4">
+    <!-- Visual Topology Layout -->
+    <div class="p-4 border rounded bg-light-subtle mb-4 text-center">
+      <div class="d-flex justify-content-center mb-4">
+        <div class="card shadow-sm p-3 border-primary" style="width: 240px;">
+          <i class="bi bi-shield-shaded fs-3 text-danger"></i>
+          <h6 class="fw-bold mb-1">Campus Gateway & Firewall</h6>
+          <code class="small">192.168.1.1</code>
+          <div class="small text-muted mt-1">DNS Filter · RADIUS · LDAP</div>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-center mb-4">
+        <div class="card shadow-sm p-3 border-success" style="width: 240px;">
+          <i class="bi bi-hdd-network fs-3 text-success"></i>
+          <h6 class="fw-bold mb-1">Core Switch (Cisco Catalyst)</h6>
+          <code class="small">10.0.0.1 (10 Gbps Fiber)</code>
+          <div class="small text-muted mt-1">16 VLANs Configured</div>
+        </div>
+      </div>
+
+      <div class="row g-3 justify-content-center">
+        <div class="col-md-3">
+          <div class="card shadow-sm p-3 border-info">
+            <i class="bi bi-hdd-rack fs-4 text-primary"></i>
+            <h6 class="fw-bold mb-1 small">Admin Building Switch</h6>
+            <code class="small" style="font-size: .75rem;">10.0.1.1 (VLAN 10)</code>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card shadow-sm p-3 border-info">
+            <i class="bi bi-hdd-rack fs-4 text-primary"></i>
+            <h6 class="fw-bold mb-1 small">Academic Block Switch</h6>
+            <code class="small" style="font-size: .75rem;">10.0.2.1 (VLAN 20)</code>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card shadow-sm p-3 border-info">
+            <i class="bi bi-hdd-rack fs-4 text-primary"></i>
+            <h6 class="fw-bold mb-1 small">Computer Lab Cluster</h6>
+            <code class="small" style="font-size: .75rem;">10.0.3.1 (VLAN 30)</code>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card shadow-sm p-3 border-info">
+            <i class="bi bi-hdd-rack fs-4 text-primary"></i>
+            <h6 class="fw-bold mb-1 small">Hostel AP Controller</h6>
+            <code class="small" style="font-size: .75rem;">10.0.4.1 (VLAN 40)</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h6 class="fw-bold mb-3">Managed Network Inventory</h6>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" data-datatable>
+        <thead class="table-light">
+          <tr>
+            <th>Device Name</th>
+            <th>Type</th>
+            <th>Vendor</th>
+            <th>Management IP</th>
+            <th>Location</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in devices %}
+            <tr>
+              <td><strong>{{ d.name }}</strong></td>
+              <td><span class="badge bg-secondary-subtle text-secondary">{{ d.device_type }}</span></td>
+              <td>{{ d.vendor or 'Cisco / Aruba' }}</td>
+              <td><code>{{ d.management_ip or '10.0.0.x' }}</code></td>
+              <td>{{ d.location or 'Main Server Room' }}</td>
+              <td>
+                {% if d.status == 'online' %}
+                  <span class="badge bg-success">Online</span>
+                {% else %}
+                  <span class="badge bg-danger">{{ d.status|upper }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+{% block title %}Student Portal - {{ student.full_name }}{% endblock %}
+{% block page_title %}Student Digital Portal{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item active">My Portal</li>
+{% endblock %}
+
+{% block content %}
+<!-- Student Header Card -->
+<div class="card shadow-sm p-4 mb-4 bg-body">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="p-3 bg-primary text-white rounded-circle">
+        <i class="bi bi-mortarboard fs-2"></i>
+      </div>
+      <div>
+        <h4 class="mb-1 fw-bold">{{ student.full_name }}</h4>
+        <div class="d-flex flex-wrap gap-2 text-muted small">
+          <span>Roll No: <strong>{{ student.roll_number }}</strong></span>
+          <span>·</span>
+          <span>Reg: <code>{{ student.registration_number or student.admission_number }}</code></span>
+          <span>·</span>
+          <span>{{ student.course.name if student.course else 'Degree' }}</span>
+          <span>·</span>
+          <span>Sem {{ student.current_semester or '1' }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('cloud.index') }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-cloud-arrow-up me-1"></i> My Cloud Drive
+      </a>
+      <a href="{{ url_for('mail.inbox') }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-envelope me-1"></i> Webmail
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Academic Snapshot KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Overall Attendance</div>
+      <div class="stat-value {% if panel.attendance.eligible %}text-success{% else %}text-danger{% endif %}">
+        {{ panel.attendance.percent }}%
+      </div>
+      <small class="text-muted">{{ panel.attendance.attended }} of {{ panel.attendance.total }} periods</small>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Cumulative GPA (CGPA)</div>
+      <div class="stat-value text-primary">{{ panel.cgpa.cgpa }}</div>
+      <small class="text-muted">{{ panel.cgpa.total_credits }} total earned credits</small>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Outstanding Fees</div>
+      <div class="stat-value {% if panel.account.balance > 0 %}text-danger{% else %}text-success{% endif %}">
+        {{ panel.account.balance|money }}
+      </div>
+      <small class="text-muted">Paid: {{ panel.account.total_paid|money }}</small>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Library Books Due</div>
+      <div class="stat-value text-info">{{ panel.library|length }}</div>
+      <small class="text-muted">Issued borrowings</small>
+    </div>
+  </div>
+</div>
+
+<!-- Tabs for Deep Student Details -->
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body p-0 border-bottom">
+    <ul class="nav nav-tabs card-header-tabs m-0 px-3 border-0" id="studentTabs" role="tablist">
+      <li class="nav-item"><a class="nav-link active py-3" data-bs-toggle="tab" href="#tab-attendance"><i class="bi bi-calendar-check me-2"></i>Attendance</a></li>
+      <li class="nav-item"><a class="nav-link py-3" data-bs-toggle="tab" href="#tab-results"><i class="bi bi-award me-2"></i>Results & Grades</a></li>
+      <li class="nav-item"><a class="nav-link py-3" data-bs-toggle="tab" href="#tab-exams"><i class="bi bi-ticket-perforated me-2"></i>Hall Tickets</a></li>
+      <li class="nav-item"><a class="nav-link py-3" data-bs-toggle="tab" href="#tab-fees"><i class="bi bi-cash-stack me-2"></i>Fees & Receipts</a></li>
+      <li class="nav-item"><a class="nav-link py-3" data-bs-toggle="tab" href="#tab-leave"><i class="bi bi-calendar-x me-2"></i>Leave Requests</a></li>
+    </ul>
+  </div>
+
+  <div class="card-body p-4 tab-content">
+    <!-- Tab 1: Attendance -->
+    <div class="tab-pane fade show active" id="tab-attendance">
+      <h6 class="fw-bold mb-3">Subject-Wise Attendance Breakdown</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Subject</th>
+              <th>Total Hours</th>
+              <th>Attended</th>
+              <th>Absent</th>
+              <th>Percentage</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in panel.subject_attendance %}
+              <tr>
+                <td><strong>{{ s.subject.name if s.subject else 'Subject #' ~ s.subject_id }}</strong></td>
+                <td>{{ s.total }}</td>
+                <td class="text-success">{{ s.attended }}</td>
+                <td class="text-danger">{{ s.absent }}</td>
+                <td><strong>{{ s.percent }}%</strong></td>
+                <td>
+                  <span class="badge {% if s.eligible %}bg-success{% else %}bg-danger{% endif %}">
+                    {{ 'Eligible' if s.eligible else 'Shortage Warning' }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 2: Results -->
+    <div class="tab-pane fade" id="tab-results">
+      <h6 class="fw-bold mb-3">Published Semester Results</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Subject</th>
+              <th>Marks</th>
+              <th>Grade</th>
+              <th>Points</th>
+              <th>Credits</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if panel.results %}
+              {% for r in panel.results %}
+                <tr>
+                  <td>{{ r.subject.name if r.subject else '-' }}</td>
+                  <td>{{ r.total_marks or '-' }}</td>
+                  <td><span class="badge bg-secondary-subtle text-secondary">{{ r.grade }}</span></td>
+                  <td>{{ r.grade_points }}</td>
+                  <td>{{ r.credits }}</td>
+                  <td>
+                    <span class="badge {% if r.is_pass %}bg-success{% else %}bg-danger{% endif %}">
+                      {{ 'PASS' if r.is_pass else 'FAIL' }}
+                    </span>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="6" class="text-center py-4 text-muted">No published examination results yet.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 3: Hall Tickets -->
+    <div class="tab-pane fade" id="tab-exams">
+      <h6 class="fw-bold mb-3">Issued Examination Admit Cards</h6>
+      {% if panel.tickets %}
+        <div class="row g-3">
+          {% for t in panel.tickets %}
+            <div class="col-md-6">
+              <div class="card p-3 border shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <strong>{{ t.examination.name if t.examination else 'Semester Exam' }}</strong>
+                  <span class="badge bg-success">Verified</span>
+                </div>
+                <div class="small text-muted mb-2">Hall Ticket No: <code>{{ t.ticket_number }}</code></div>
+                <a href="{{ url_for('examinations_ops.hall_ticket', ticket_id=t.id) }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                  <i class="bi bi-printer me-1"></i> View / Print Admit Card
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted">No hall tickets currently issued.</p>
+      {% endif %}
+    </div>
+
+    <!-- Tab 4: Fees -->
+    <div class="tab-pane fade" id="tab-fees">
+      <h6 class="fw-bold mb-3">Payment Receipts</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Date</th>
+              <th>Method</th>
+              <th>Amount</th>
+              <th>Ref No</th>
+              <th class="text-end">Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in panel.payments %}
+              <tr>
+                <td>{{ p.paid_on|dt }}</td>
+                <td><span class="badge bg-secondary-subtle text-secondary">{{ p.payment_method|upper }}</span></td>
+                <td><strong>{{ p.amount|money }}</strong></td>
+                <td><code>{{ p.transaction_ref or '-' }}</code></td>
+                <td class="text-end">
+                  <a href="{{ url_for('fees_ops.receipt', payment_id=p.id) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Print Receipt
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 5: Leave -->
+    <div class="tab-pane fade" id="tab-leave">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Leave Applications</h6>
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#applyLeaveModal">
+          <i class="bi bi-plus-circle me-1"></i> Apply for Leave / OD
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Type</th>
+              <th>From</th>
+              <th>To</th>
+              <th>Reason</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for l in panel.leaves %}
+              <tr>
+                <td><span class="badge bg-secondary-subtle text-secondary">{{ l.leave_type|capitalize }}</span></td>
+                <td>{{ l.from_date|dt }}</td>
+                <td>{{ l.to_date|dt }}</td>
+                <td>{{ l.reason }}</td>
+                <td><span class="badge {% if l.status == 'approved' %}bg-success{% elif l.status == 'rejected' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ l.status|capitalize }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Apply Leave -->
+<div class="modal fade" id="applyLeaveModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('portal.apply_leave') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header">
+          <h5 class="modal-title">Apply for Leave / OD</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Leave Category</label>
+            <select name="leave_type" class="form-select">
+              <option value="medical">Medical Leave</option>
+              <option value="od">On-Duty (Symposium / Sports / Placement)</option>
+              <option value="casual">Personal / Casual</option>
+            </select>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">From Date</label>
+              <input type="date" name="from_date" class="form-control" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">To Date</label>
+              <input type="date" name="to_date" class="form-control" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Reason for Absence</label>
+            <textarea name="reason" class="form-control" rows="3" placeholder="Provide reason or event name..." required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit Application</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

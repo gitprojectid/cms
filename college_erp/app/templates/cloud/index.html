@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+{% block title %}Campus Cloud Drive{% endblock %}
+{% block page_title %}Campus Cloud Drive{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item active">Campus Cloud</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Storage Overview & Upload Controls -->
+  <div class="col-12">
+    <div class="card shadow-sm p-4 bg-body">
+      <div class="row align-items-center">
+        <div class="col-md-7">
+          <div class="d-flex align-items-center gap-3">
+            <div class="p-3 bg-primary-subtle text-primary rounded-circle">
+              <i class="bi bi-cloud-arrow-up-fill fs-3"></i>
+            </div>
+            <div>
+              <h4 class="mb-1 fw-bold">College Cloud Storage</h4>
+              <p class="text-muted small mb-0">Self-hostable, secure internal cloud drive for campus students, faculty, and research teams.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-5 mt-3 mt-md-0">
+          <div class="d-flex justify-content-between align-items-center mb-1 small">
+            <span>Storage Allocation</span>
+            <strong>{{ used_mb }} MB / {{ quota_mb }} MB ({{ quota_pct }}%)</strong>
+          </div>
+          <div class="progress" style="height: 10px;">
+            <div class="progress-bar bg-primary" role="progressbar" style="width: {{ quota_pct }}%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Drive Explorer -->
+  <div class="col-12">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <!-- Breadcrumbs -->
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('cloud.index') }}"><i class="bi bi-house me-1"></i>My Drive</a></li>
+            {% for b in breadcrumbs %}
+              {% if loop.last %}
+                <li class="breadcrumb-item active">{{ b.name }}</li>
+              {% else %}
+                <li class="breadcrumb-item"><a href="{{ url_for('cloud.index', folder_id=b.id) }}">{{ b.name }}</a></li>
+              {% endif %}
+            {% endfor %}
+          </ol>
+        </nav>
+        <!-- Action Buttons -->
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#newFolderModal">
+            <i class="bi bi-folder-plus me-1"></i> New Folder
+          </button>
+          <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">
+            <i class="bi bi-upload me-1"></i> Upload File
+          </button>
+        </div>
+      </div>
+
+      <div class="card-body p-4">
+        <!-- Folders Section -->
+        {% if folders %}
+          <h6 class="text-muted small text-uppercase fw-bold mb-3">Folders</h6>
+          <div class="row g-3 mb-4">
+            {% for f in folders %}
+              <div class="col-sm-6 col-md-4 col-xl-3">
+                <a href="{{ url_for('cloud.index', folder_id=f.id) }}" class="card text-decoration-none shadow-sm h-100 hover-card p-3 border">
+                  <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-folder-fill fs-2" style="color: {{ f.color }};"></i>
+                    <div class="text-truncate">
+                      <strong class="text-body d-block text-truncate">{{ f.name }}</strong>
+                      <small class="text-muted">{{ f.files|length }} item(s)</small>
+                    </div>
+                  </div>
+                </a>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <!-- Files Section -->
+        <h6 class="text-muted small text-uppercase fw-bold mb-3">Files</h6>
+        {% if files %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Name</th>
+                  <th>Size</th>
+                  <th>Format</th>
+                  <th>Uploaded</th>
+                  <th>Downloads</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for file in files %}
+                  <tr>
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        {% if 'pdf' in file.mime_type %}
+                          <i class="bi bi-file-earmark-pdf-fill fs-4 text-danger"></i>
+                        {% elif 'image' in file.mime_type %}
+                          <i class="bi bi-file-earmark-image-fill fs-4 text-primary"></i>
+                        {% elif 'zip' in file.mime_type or 'tar' in file.mime_type %}
+                          <i class="bi bi-file-earmark-zip-fill fs-4 text-warning"></i>
+                        {% elif 'text' in file.mime_type or 'code' in file.mime_type %}
+                          <i class="bi bi-file-earmark-code-fill fs-4 text-info"></i>
+                        {% else %}
+                          <i class="bi bi-file-earmark-fill fs-4 text-secondary"></i>
+                        {% endif %}
+                        <strong>{{ file.original_name }}</strong>
+                      </div>
+                    </td>
+                    <td>{{ (file.file_size / 1024)|round(1) }} KB</td>
+                    <td><span class="badge bg-secondary-subtle text-secondary">{{ file.mime_type.split('/')[-1] }}</span></td>
+                    <td>{{ file.created_at|dt }}</td>
+                    <td>{{ file.download_count or 0 }}</td>
+                    <td class="text-end">
+                      <a href="{{ url_for('cloud.preview', file_id=file.id) }}" target="_blank" class="btn btn-sm btn-outline-secondary p-1 px-2" title="Preview">
+                        <i class="bi bi-eye"></i>
+                      </a>
+                      <a href="{{ url_for('cloud.download', file_id=file.id) }}" class="btn btn-sm btn-outline-primary p-1 px-2" title="Download">
+                        <i class="bi bi-download"></i>
+                      </a>
+                      <button class="btn btn-sm btn-outline-info p-1 px-2" data-bs-toggle="modal" data-bs-target="#shareModal{{ file.id }}" title="Share">
+                        <i class="bi bi-share"></i>
+                      </button>
+                      <form method="POST" action="{{ url_for('cloud.delete_file', file_id=file.id) }}" class="d-inline" data-confirm="Move this file to trash?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger p-1 px-2" title="Delete">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+
+                  <!-- Modal: Share File -->
+                  <div class="modal fade" id="shareModal{{ file.id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                      <div class="modal-content">
+                        <form method="POST" action="{{ url_for('cloud.share_file', file_id=file.id) }}">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                          <div class="modal-header">
+                            <h5 class="modal-title"><i class="bi bi-share text-primary me-2"></i>Share '{{ file.original_name }}'</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                          </div>
+                          <div class="modal-body p-4">
+                            <div class="mb-3">
+                              <label class="form-label small fw-semibold">Share with User</label>
+                              <select name="target_user_id" class="form-select">
+                                <option value="">-- Select Specific Student or Staff --</option>
+                                {% for u in all_users %}
+                                  <option value="{{ u.id }}">{{ u.full_name or u.username }} ({{ u.email }})</option>
+                                {% endfor %}
+                              </select>
+                            </div>
+                            <div class="mb-3">
+                              <label class="form-label small fw-semibold">Or Share with Role</label>
+                              <select name="target_role" class="form-select">
+                                <option value="">-- No Role Broadcast --</option>
+                                <option value="student">All Students</option>
+                                <option value="faculty">All Faculty Members</option>
+                              </select>
+                            </div>
+                            <div class="mb-3">
+                              <label class="form-label small fw-semibold">Or Share with Department</label>
+                              <select name="target_dept_id" class="form-select">
+                                <option value="">-- No Department Filter --</option>
+                                {% for d in departments %}
+                                  <option value="{{ d.id }}">{{ d.name }}</option>
+                                {% endfor %}
+                              </select>
+                            </div>
+                            <div class="form-check mt-3">
+                              <input class="form-check-input" type="checkbox" name="is_public" id="public{{ file.id }}">
+                              <label class="form-check-label small" for="public{{ file.id }}">
+                                Generate internal public link for campus intranet
+                              </label>
+                            </div>
+                          </div>
+                          <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save Share Settings</button>
+                          </div>
+                        </form>
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% elif not folders %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-cloud-arrow-up fs-1 d-block mb-2 text-primary opacity-50"></i>
+            <p class="mb-1">This folder is currently empty.</p>
+            <small>Upload class slides, assignments, or documents to store them here.</small>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared With Me Section -->
+  {% if shared_files %}
+    <div class="col-12">
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-body py-3">
+          <h5 class="card-title mb-0"><i class="bi bi-people text-success me-2"></i>Shared With Me</h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Document</th>
+                <th>Shared By</th>
+                <th>Size</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for sf in shared_files %}
+                <tr>
+                  <td>
+                    <i class="bi bi-file-earmark-text text-primary me-2"></i>
+                    <strong>{{ sf.original_name }}</strong>
+                  </td>
+                  <td>{{ sf.user.full_name or sf.user.username }}</td>
+                  <td>{{ (sf.file_size / 1024)|round(1) }} KB</td>
+                  <td>
+                    <a href="{{ url_for('cloud.preview', file_id=sf.id) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Preview</a>
+                    <a href="{{ url_for('cloud.download', file_id=sf.id) }}" class="btn btn-sm btn-outline-primary">Download</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Modal: New Folder -->
+<div class="modal fade" id="newFolderModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('cloud.create_folder') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="parent_id" value="{{ current_folder.id if current_folder else '' }}">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-folder-plus text-primary me-2"></i>New Folder</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Folder Name <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" placeholder="e.g. Machine Learning Lab Notes" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Folder Tag Color</label>
+            <input type="color" name="color" class="form-control form-control-color w-100" value="#3b82f6">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Folder</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Upload File -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('cloud.upload') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="folder_id" value="{{ current_folder.id if current_folder else '' }}">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-cloud-arrow-up text-primary me-2"></i>Upload File to Drive</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Select File <span class="text-danger">*</span></label>
+            <input type="file" name="file" class="form-control" required>
+            <small class="text-muted mt-1 d-block">Supported formats: PDF, DOCX, ZIP, PNG, JPG, CSV, TXT, PY, IPYNB (Max 25 MB).</small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary px-4">Upload to Drive</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}New Admission Application{% endblock %}
+{% block page_title %}New Admission Application{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('admissions.index') }}">Admissions</a></li>
+  <li class="breadcrumb-item active">New Application</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3">
+        <h5 class="card-title mb-0"><i class="bi bi-person-plus text-primary me-2"></i>Student Registration & Admission Form</h5>
+      </div>
+      <div class="card-body p-4">
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <h6 class="fw-bold mb-3 border-bottom pb-2 text-primary">Personal Details</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Applicant Full Name <span class="text-danger">*</span></label>
+              <input type="text" name="applicant_name" class="form-control" placeholder="Full name as in certificates" required>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Date of Birth</label>
+              <input type="date" name="date_of_birth" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Gender</label>
+              <select name="gender" class="form-select">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email Address</label>
+              <input type="email" name="email" class="form-control" placeholder="applicant@example.com">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Mobile Phone</label>
+              <input type="text" name="phone" class="form-control" placeholder="+91 9876543210">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Parent / Guardian Name</label>
+              <input type="text" name="parent_name" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Parent Phone</label>
+              <input type="text" name="parent_phone" class="form-control">
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Residential Address</label>
+              <textarea name="address" class="form-control" rows="2"></textarea>
+            </div>
+          </div>
+
+          <h6 class="fw-bold mb-3 border-bottom pb-2 text-primary">Academic Qualifications & Choice</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">SSLC / 10th Marks (%)</label>
+              <input type="number" step="0.1" name="sslc_marks" class="form-control" placeholder="e.g. 88.5">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">HSC / 12th Marks (%)</label>
+              <input type="number" step="0.1" name="hsc_marks" class="form-control" placeholder="e.g. 91.2">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Entrance Exam Score</label>
+              <input type="number" step="0.1" name="entrance_score" class="form-control" placeholder="e.g. 185">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Applied Degree Course</label>
+              <select name="applied_course_id" class="form-select">
+                <option value="">-- Select Degree Course --</option>
+                {% for c in courses %}
+                  <option value="{{ c.id }}">{{ c.code }} - {{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Preferred Department</label>
+              <select name="preferred_department_id" class="form-select">
+                <option value="">-- Select Department --</option>
+                {% for d in departments %}
+                  <option value="{{ d.id }}">{{ d.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Category / Community</label>
+              <select name="category" class="form-select">
+                <option value="General">General / Open</option>
+                <option value="OBC">OBC</option>
+                <option value="SC">SC</option>
+                <option value="ST">ST</option>
+                <option value="EWS">EWS</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Quota</label>
+              <select name="quota" class="form-select">
+                <option value="Government">Government / Merit Quota</option>
+                <option value="Management">Management Quota</option>
+                <option value="Sports">Sports Quota</option>
+                <option value="NRI">NRI Quota</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{{ url_for('admissions.index') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">Submit Application</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

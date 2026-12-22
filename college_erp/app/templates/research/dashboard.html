@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Research & Innovation - College ERP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-lightbulb text-primary me-2"></i>Research & Innovation Cell</h1>
+            <p class="text-muted small mb-0">Sponsored Projects, Grants, Scopus/SCI Publications, and Intellectual Property Patents</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('research_project.create') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-circle me-1"></i> New Project Grant
+            </a>
+            <a href="{{ url_for('publication.list') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-journal-text me-1"></i> Publications
+            </a>
+            <a href="{{ url_for('patent.list') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-award me-1"></i> Patents
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Research Grants Mobilized</div>
+                    <div class="h3 mb-0 fw-bold text-primary">₹ {{ "%.0f"|format(grants) }}</div>
+                    <div class="small text-muted">{{ projects }} projects ({{ ongoing }} ongoing)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-success border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Indexed Publications</div>
+                    <div class="h3 mb-0 fw-bold text-success">{{ publications }}</div>
+                    <div class="small text-muted">SCI, Scopus, IEEE, Web of Science</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Patents & IP Rights</div>
+                    <div class="h3 mb-0 fw-bold text-warning">{{ patents }}</div>
+                    <div class="small text-muted">Filed and granted patents</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-info border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Research Indexing Spread</div>
+                    <div class="h3 mb-0 fw-bold text-info">{{ by_indexing|length }}</div>
+                    <div class="small text-muted">Distinct indexing categories</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Publications -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3">
+            <h5 class="card-title mb-0"><i class="bi bi-journals text-secondary me-2"></i>Recent Scholarly Publications</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Paper Title</th>
+                            <th>Journal / Conference</th>
+                            <th>Authors</th>
+                            <th>Indexing</th>
+                            <th>DOI</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in recent %}
+                        <tr>
+                            <td class="fw-semibold">{{ p.title }}</td>
+                            <td>{{ p.journal_name or p.conference_name or 'International Journal' }}</td>
+                            <td class="small text-muted">{{ p.authors or 'Faculty' }}</td>
+                            <td><span class="badge bg-primary text-uppercase">{{ p.indexing or 'Scopus' }}</span></td>
+                            <td><code>{{ p.doi or '-' }}</code></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">No publication records logged yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

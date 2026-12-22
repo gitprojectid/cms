@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Compose Email{% endblock %}
+{% block page_title %}Compose Email{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('mail.inbox') }}">Webmail</a></li>
+  <li class="breadcrumb-item active">Compose</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+        <h5 class="card-title mb-0"><i class="bi bi-pencil-square text-primary me-2"></i>New Campus Message</h5>
+        <a href="{{ url_for('mail.inbox') }}" class="btn btn-outline-secondary btn-sm">Discard & Return</a>
+      </div>
+      <div class="card-body p-4">
+        <form method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">To <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input type="email" name="recipient" class="form-control" placeholder="recipient@campus.local" value="{{ recipient }}" required list="campusUsersList">
+              {% if directory_users %}
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">Campus Directory</button>
+                <ul class="dropdown-menu dropdown-menu-end" style="max-height: 250px; overflow-y: auto;">
+                  {% for u in directory_users %}
+                    <li>
+                      <a class="dropdown-item small" href="#" onclick="document.getElementsByName('recipient')[0].value='{{ u.email or u.username ~ '@campus.local' }}'; return false;">
+                        <strong>{{ u.full_name or u.username }}</strong> <span class="text-muted">({{ u.email or u.username ~ '@campus.local' }})</span>
+                      </a>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+            <datalist id="campusUsersList">
+              {% for u in directory_users %}
+                <option value="{{ u.email or u.username ~ '@campus.local' }}">{{ u.full_name }}</option>
+              {% endfor %}
+            </datalist>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Subject</label>
+            <input type="text" name="subject" class="form-control" placeholder="Subject..." value="{{ subject }}">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Message Body</label>
+            <textarea name="body" class="form-control" rows="10" placeholder="Write your message here..." required>{{ body }}</textarea>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label small fw-semibold"><i class="bi bi-paperclip me-1"></i>Attachment (Optional)</label>
+            <input type="file" name="attachment" class="form-control">
+            <small class="text-muted">Attachments will be stored locally inside the college cloud and email archive.</small>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('mail.inbox') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-send-fill me-1"></i> Send Message
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

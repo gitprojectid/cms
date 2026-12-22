@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Library Automation - College ERP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-book-half text-primary me-2"></i>Library Automation & Circulation</h1>
+            <p class="text-muted small mb-0">Catalog Management, Book Issues, Returns, and Overdue Tracking</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#issueBookModal">
+                <i class="bi bi-arrow-up-right-circle me-1"></i> Issue Book
+            </button>
+            <a href="{{ url_for('library_book.list') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-collection me-1"></i> Catalog List
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Catalog Titles</div>
+                    <div class="h3 mb-0 fw-bold">{{ total_books }}</div>
+                    <div class="small text-muted">Unique titles in catalog</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-success border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Total Physical Copies</div>
+                    <div class="h3 mb-0 fw-bold text-success">{{ total_copies }}</div>
+                    <div class="small text-muted">Barcoded accession items</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-info border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Currently Issued</div>
+                    <div class="h3 mb-0 fw-bold text-info">{{ issued }}</div>
+                    <div class="small text-muted">Active circulation loans</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-danger border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Overdue Loans</div>
+                    <div class="h3 mb-0 fw-bold text-danger">{{ overdue }}</div>
+                    <div class="small text-muted">Pending return / fine liable</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0"><i class="bi bi-clock-history text-secondary me-2"></i>Recent Circulation Activity</h5>
+            <span class="badge bg-light text-dark border">Latest 10 Transactions</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Book Title</th>
+                            <th>Accession / Barcode</th>
+                            <th>Borrower</th>
+                            <th>Issue Date</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for txn in recent %}
+                        <tr>
+                            <td class="fw-semibold">{{ txn.book.title if txn.book else 'Book #' ~ txn.book_id }}</td>
+                            <td><code>{{ txn.copy.accession_number if txn.copy else '-' }}</code></td>
+                            <td>
+                                {% if txn.student %}
+                                <span class="badge bg-light text-dark border"><i class="bi bi-person me-1"></i>{{ txn.student.full_name }}</span>
+                                {% else %}
+                                <span class="badge bg-light text-dark border">Member #{{ txn.student_id or txn.member_type }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ txn.issue_date.strftime('%Y-%m-%d') if txn.issue_date else '-' }}</td>
+                            <td>
+                                <span class="{% if txn.status == 'issued' and txn.due_date and txn.due_date < date_today %}text-danger fw-bold{% endif %}">
+                                    {{ txn.due_date.strftime('%Y-%m-%d') if txn.due_date else '-' }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if txn.status == 'returned' %}
+                                <span class="badge bg-success">Returned</span>
+                                {% elif txn.status == 'issued' %}
+                                <span class="badge bg-primary">Issued</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ txn.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if txn.status == 'issued' %}
+                                <form method="POST" action="{{ url_for('library_ops.return_book', txn_id=txn.id) }}" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-success">
+                                        <i class="bi bi-arrow-down-left-circle me-1"></i> Return
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted small">Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">No recent library transactions found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Issue Book -->
+<div class="modal fade" id="issueBookModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('library_ops.issue') }}" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-journal-plus text-primary me-2"></i>Issue Library Book</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Copy ID (Accession Record)</label>
+                    <input type="number" name="copy_id" class="form-control" placeholder="Enter Copy ID" required>
+                    <div class="form-text">Select an active and available library copy ID.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Student ID</label>
+                    <input type="number" name="student_id" class="form-control" placeholder="Enter Student ID" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i> Issue Loan</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

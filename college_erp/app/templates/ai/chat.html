@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Campus AI Assistant{% endblock %}
+{% block page_title %}Campus AI Assistant{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item active">AI Assistant</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10 col-xl-9">
+    <div class="card shadow-sm border-0 d-flex flex-column" style="height: 78vh;">
+      <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between border-bottom">
+        <div class="d-flex align-items-center gap-2">
+          <div class="p-2 bg-primary-subtle text-primary rounded-circle">
+            <i class="bi bi-robot fs-5"></i>
+          </div>
+          <div>
+            <h5 class="mb-0 fw-bold">College AI Chatbot</h5>
+            <small class="text-muted d-flex align-items-center gap-2">
+              <span>Model: <strong class="text-primary">{{ cfg.active_model }}</strong></span>
+              <span class="badge {% if status.online %}bg-success{% else %}bg-secondary{% endif %}">
+                {{ 'Ollama Online' if status.online else 'Campus Engine Active' }}
+              </span>
+            </small>
+          </div>
+        </div>
+        <div>
+          <a href="{{ url_for('ai_assistant.control_panel') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-sliders me-1"></i> Control Panel
+          </a>
+        </div>
+      </div>
+
+      <!-- Chat History -->
+      <div class="card-body overflow-y-auto flex-grow-1 p-4" id="chatArea" style="background: var(--bs-tertiary-bg);">
+        <!-- Welcome Message -->
+        <div class="d-flex gap-3 mb-4">
+          <div class="flex-shrink-0">
+            <div class="p-2 bg-primary text-white rounded-circle">
+              <i class="bi bi-robot"></i>
+            </div>
+          </div>
+          <div class="card shadow-sm border-0 p-3 bg-body" style="max-width: 80%; border-radius: 1rem 1rem 1rem 0;">
+            <p class="mb-2 fw-semibold">Hello {{ current_user.full_name or 'there' }}! 👋</p>
+            <p class="mb-2">I am your official Campus AI Assistant running on our institutional infrastructure. I can assist you with:</p>
+            <ul class="mb-2 ps-3 small text-muted">
+              <li>Academic queries, syllabus completion, exam timetables, and attendance percentages</li>
+              <li>Campus Wi-Fi connectivity, policies, and bandwidth quotas</li>
+              <li>College Cloud file sharing and local webmail communication</li>
+              <li>Fee accounts, payment receipts, and hostel/library facilities</li>
+            </ul>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+              <button class="btn btn-sm btn-outline-primary prompt-suggestion">What is my attendance status?</button>
+              <button class="btn btn-sm btn-outline-primary prompt-suggestion">Explain the campus Wi-Fi policy</button>
+              <button class="btn btn-sm btn-outline-primary prompt-suggestion">How do I access College Cloud?</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat Input -->
+      <div class="card-footer bg-body border-top p-3">
+        <form id="chatForm" class="d-flex gap-2">
+          <input type="text" id="userInput" class="form-control form-control-lg fs-6"
+                 placeholder="Type your question here (e.g. attendance, exams, fees, wi-fi rules)..." autocomplete="off" required>
+          <button type="submit" id="sendBtn" class="btn btn-primary px-4 d-flex align-items-center gap-2">
+            <span>Send</span>
+            <i class="bi bi-send-fill"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const chatArea = document.getElementById("chatArea");
+  const chatForm = document.getElementById("chatForm");
+  const userInput = document.getElementById("userInput");
+  const sendBtn = document.getElementById("sendBtn");
+
+  document.querySelectorAll(".prompt-suggestion").forEach(btn => {
+    btn.addEventListener("click", () => {
+      userInput.value = btn.innerText;
+      chatForm.dispatchEvent(new Event("submit"));
+    });
+  });
+
+  chatForm.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const query = userInput.value.trim();
+    if (!query) return;
+
+    // Append User message
+    appendMessage("user", query);
+    userInput.value = "";
+    userInput.disabled = true;
+    sendBtn.disabled = true;
+
+    // Append Thinking bubble
+    const thinkingId = "thinking-" + Date.now();
+    appendThinking(thinkingId);
+    chatArea.scrollTop = chatArea.scrollHeight;
+
+    try {
+      const resp = await window.erpFetch("{{ url_for('ai_assistant.ask') }}", {
+        method: "POST",
+        body: JSON.stringify({ question: query })
+      });
+      const data = await resp.json();
+      removeThinking(thinkingId);
+
+      if (data.answer) {
+        appendMessage("ai", data.answer, data.model, data.latency_ms);
+      } else {
+        appendMessage("ai", "Sorry, I could not generate an answer right now.");
+      }
+    } catch (err) {
+      removeThinking(thinkingId);
+      appendMessage("ai", "An error occurred while connecting to the AI engine.");
+    } finally {
+      userInput.disabled = false;
+      sendBtn.disabled = false;
+      userInput.focus();
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+  });
+
+  function appendMessage(role, text, model = "", latency = 0) {
+    const isUser = role === "user";
+    const div = document.createElement("div");
+    div.className = `d-flex gap-3 mb-4 ${isUser ? 'justify-content-end' : ''}`;
+    
+    const formatted = text.replace(/\n/g, "<br>");
+    div.innerHTML = `
+      ${!isUser ? `
+        <div class="flex-shrink-0">
+          <div class="p-2 bg-primary text-white rounded-circle"><i class="bi bi-robot"></i></div>
+        </div>
+      ` : ''}
+      <div class="card shadow-sm border-0 p-3 ${isUser ? 'bg-primary text-white' : 'bg-body'}"
+           style="max-width: 80%; border-radius: ${isUser ? '1rem 1rem 0 1rem' : '1rem 1rem 1rem 0'};">
+        <div>${formatted}</div>
+        ${model ? `<small class="d-block mt-2 text-muted" style="font-size: .75rem;"><i class="bi bi-cpu me-1"></i>${model} · ${latency}ms</small>` : ''}
+      </div>
+      ${isUser ? `
+        <div class="flex-shrink-0">
+          <div class="p-2 bg-secondary text-white rounded-circle"><i class="bi bi-person"></i></div>
+        </div>
+      ` : ''}
+    `;
+    chatArea.appendChild(div);
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+
+  function appendThinking(id) {
+    const div = document.createElement("div");
+    div.id = id;
+    div.className = "d-flex gap-3 mb-4";
+    div.innerHTML = `
+      <div class="flex-shrink-0">
+        <div class="p-2 bg-primary text-white rounded-circle"><i class="bi bi-robot"></i></div>
+      </div>
+      <div class="card shadow-sm border-0 p-3 bg-body" style="max-width: 80%; border-radius: 1rem 1rem 1rem 0;">
+        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+        <span class="text-muted small">Consulting campus model...</span>
+      </div>
+    `;
+    chatArea.appendChild(div);
+  }
+
+  function removeThinking(id) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  }
+});
+</script>
+{% endblock %}

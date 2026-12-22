@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% block title %}Ollama AI Control Panel{% endblock %}
+{% block page_title %}Ollama AI Control Panel{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('ai_assistant.chat') }}">AI Assistant</a></li>
+  <li class="breadcrumb-item active">Control Panel</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- System Status Cards -->
+  <div class="col-md-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="stat-label">Ollama Engine</span>
+        <i class="bi bi-cpu fs-4 text-primary"></i>
+      </div>
+      <div class="stat-value fs-5">
+        {% if status.online %}
+          <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Running</span>
+        {% else %}
+          <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle me-1"></i> Fallback Engine</span>
+        {% endif %}
+      </div>
+      <small class="text-muted mt-2 d-block">{{ cfg.base_url }}</small>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="stat-label">Active Model</span>
+        <i class="bi bi-robot fs-4 text-info"></i>
+      </div>
+      <div class="stat-value fs-5 text-truncate" title="{{ cfg.active_model }}">
+        {{ cfg.active_model }}
+      </div>
+      <small class="text-muted mt-2 d-block">Available: {{ status.model_count }} model(s)</small>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="stat-label">My Daily Usage</span>
+        <i class="bi bi-speedometer2 fs-4 text-warning"></i>
+      </div>
+      <div class="stat-value fs-5">
+        {{ user_usage_today|int }} <small class="fs-6 text-muted">tokens</small>
+      </div>
+      <small class="text-muted mt-2 d-block">Daily Quota: {{ user_quota }} tokens</small>
+    </div>
+  </div>
+
+  <div class="col-md-3">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="stat-label">AI Auto-Reply & RAG</span>
+        <i class="bi bi-chat-heart fs-4 text-success"></i>
+      </div>
+      <div class="stat-value fs-5">
+        {% if cfg.auto_reply_helpdesk %}
+          <span class="badge bg-success">Active + RAG</span>
+        {% else %}
+          <span class="badge bg-secondary">Disabled</span>
+        {% endif %}
+      </div>
+      <small class="text-muted mt-2 d-block">9 Policies Grounded</small>
+    </div>
+  </div>
+
+  <!-- Settings and Playground Section -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+        <h5 class="card-title mb-0">
+          <i class="bi bi-sliders text-primary me-2"></i>
+          Model Parameters & Access Control
+        </h5>
+        {% if not is_staff %}
+          <span class="badge bg-info-subtle text-info">Student View (Read-Only)</span>
+        {% endif %}
+      </div>
+      <div class="card-body p-4">
+        {% if is_staff %}
+          <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="save_settings">
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Active Model Name</label>
+                <div class="input-group">
+                  <input type="text" name="active_model" class="form-control" value="{{ cfg.active_model }}" required>
+                  {% if status.models %}
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">Pick</button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      {% for m in status.models %}
+                        <li><a class="dropdown-item" href="#" onclick="document.getElementsByName('active_model')[0].value='{{ m.name }}'; return false;">{{ m.name }}</a></li>
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                </div>
+                <small class="text-muted">e.g. llama3, mistral, deepseek-r1, phi3, gemma</small>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Ollama Daemon Endpoint</label>
+                <input type="text" name="base_url" class="form-control" value="{{ cfg.base_url }}" required>
+                <small class="text-muted">Local IP/Port (default: http://localhost:11434)</small>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Temperature ({{ cfg.temperature }})</label>
+                <input type="range" class="form-range" name="temperature" min="0.0" max="1.0" step="0.05" value="{{ cfg.temperature }}" oninput="this.nextElementSibling.value = this.value">
+                <output class="small text-muted">{{ cfg.temperature }}</output>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Top P ({{ cfg.top_p }})</label>
+                <input type="range" class="form-range" name="top_p" min="0.1" max="1.0" step="0.05" value="{{ cfg.top_p }}" oninput="this.nextElementSibling.value = this.value">
+                <output class="small text-muted">{{ cfg.top_p }}</output>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Context Window Length</label>
+                <input type="number" name="context_length" class="form-control" value="{{ cfg.context_length }}">
+                <small class="text-muted">Tokens (e.g. 4096, 8192)</small>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Institutional System Prompt</label>
+                <textarea name="system_prompt" class="form-control" rows="3">{{ cfg.system_prompt }}</textarea>
+                <small class="text-muted">Base persona applied to all campus chat, ticket triage, and evaluations.</small>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Student Daily Token Quota</label>
+                <input type="number" name="student_daily_tokens" class="form-control" value="{{ cfg.student_daily_tokens }}">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Staff Daily Token Quota</label>
+                <input type="number" name="staff_daily_tokens" class="form-control" value="{{ cfg.staff_daily_tokens }}">
+              </div>
+
+              <div class="col-md-6">
+                <div class="form-check form-switch mt-3">
+                  <input class="form-check-input" type="checkbox" name="auto_reply_helpdesk" id="auto_reply_helpdesk" {% if cfg.auto_reply_helpdesk %}checked{% endif %}>
+                  <label class="form-check-label fw-semibold" for="auto_reply_helpdesk">
+                    Enable AI Auto-Reply for Helpdesk Tickets
+                  </label>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <div class="form-check form-switch mt-3">
+                  <input class="form-check-input" type="checkbox" name="is_active" id="is_active" {% if cfg.is_active %}checked{% endif %}>
+                  <label class="form-check-label fw-semibold" for="is_active">
+                    Ollama Integration Active
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end mt-4">
+              <button type="submit" class="btn btn-primary px-4">
+                <i class="bi bi-save me-1"></i> Save Configuration
+              </button>
+            </div>
+          </form>
+        {% else %}
+          <div class="p-3 bg-light-subtle rounded">
+            <h6 class="fw-bold mb-2">Student AI Access Information</h6>
+            <p class="small text-muted mb-3">Your student account has daily access to our institutional Ollama LLM cluster for academic inquiries, exam preparation, and campus assistance.</p>
+            <div class="d-flex justify-content-between border-bottom py-2 small">
+              <span>Active Campus Model</span>
+              <strong class="text-primary">{{ cfg.active_model }}</strong>
+            </div>
+            <div class="d-flex justify-content-between border-bottom py-2 small">
+              <span>Your Daily Limit</span>
+              <strong>{{ cfg.student_daily_tokens }} tokens/day</strong>
+            </div>
+            <div class="d-flex justify-content-between py-2 small">
+              <span>Usage Today</span>
+              <strong>{{ user_usage_today }} tokens</strong>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Realtime Playground / Test Interface -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3">
+        <h5 class="card-title mb-0">
+          <i class="bi bi-terminal text-success me-2"></i>
+          Model Test Playground
+        </h5>
+      </div>
+      <div class="card-body p-4">
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="test_prompt">
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Test Prompt</label>
+            <textarea name="test_prompt" class="form-control" rows="3" placeholder="Enter a prompt to test generation..." required>{{ test_prompt or 'Explain the difference between TCP and UDP networking.' }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-success w-100">
+            <i class="bi bi-play-fill me-1"></i> Run Inference Test
+          </button>
+        </form>
+
+        {% if test_result %}
+          <div class="mt-4 p-3 border rounded bg-light-subtle">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-primary">{{ test_result.model }}</span>
+              <small class="text-muted">{{ test_result.latency_ms }} ms · {{ test_result.eval_count }} tokens</small>
+            </div>
+            <div class="small text-body" style="white-space: pre-wrap; max-height: 250px; overflow-y: auto;">{{ test_result.text }}</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Telemetry and Usage Audit -->
+  <div class="col-12">
+    <div class="card shadow-sm">
+      <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+        <h5 class="card-title mb-0">
+          <i class="bi bi-activity text-primary me-2"></i>
+          Recent AI Invocations & Telemetry Log
+        </h5>
+        <span class="text-muted small">Live Query Audit</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light small">
+            <tr>
+              <th>Time</th>
+              <th>User</th>
+              <th>Feature</th>
+              <th>Model</th>
+              <th>Prompt Snippet</th>
+              <th>Latency</th>
+              <th>Tokens</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody class="small">
+            {% if recent_logs %}
+              {% for log in recent_logs %}
+                <tr>
+                  <td>{{ log.created_at|dt('%H:%M:%S') if log.created_at else '-' }}</td>
+                  <td>{{ log.user.username if log.user else 'System' }}</td>
+                  <td><span class="badge bg-secondary-subtle text-secondary">{{ log.feature }}</span></td>
+                  <td><code>{{ log.model }}</code></td>
+                  <td class="text-truncate" style="max-width: 250px;">{{ log.user_prompt_snippet or '-' }}</td>
+                  <td>{{ log.latency_ms }}ms</td>
+                  <td>{{ log.total_tokens }}</td>
+                  <td>
+                    <span class="badge {% if log.status == 'success' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning{% endif %}">
+                      {{ log.status }}
+                    </span>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="8" class="text-center py-4 text-muted">No AI queries logged yet.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

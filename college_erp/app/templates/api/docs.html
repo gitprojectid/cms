@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Campus REST API Documentation{% endblock %}
+{% block page_title %}OpenAPI & Integration Specs{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item active">API Docs</li>
+{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.11.0/swagger-ui.css">
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+    <div>
+      <h5 class="card-title mb-0"><i class="bi bi-braces text-primary me-2"></i>Institutional REST API (OpenAPI 3.0)</h5>
+      <small class="text-muted">Enterprise endpoints for Student Lifecycle, Exams, Wi-Fi RADIUS/LDAP, Cloud, and Ollama AI</small>
+    </div>
+    <a href="/api/openapi.json" target="_blank" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-filetype-json me-1"></i> Raw JSON Spec
+    </a>
+  </div>
+  <div class="card-body p-0">
+    <div id="swagger-ui"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.11.0/swagger-ui-bundle.js"></script>
+<script>
+window.onload = function() {
+  SwaggerUIBundle({
+    url: "{{ spec_url }}",
+    dom_id: '#swagger-ui',
+    deepLinking: true,
+    presets: [
+      SwaggerUIBundle.presets.apis,
+      SwaggerUIBundle.SwaggerUIStandalonePreset
+    ],
+  });
+};
+</script>
+{% endblock %}

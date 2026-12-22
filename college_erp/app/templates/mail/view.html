@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ msg.subject }}{% endblock %}
+{% block page_title %}Read Email{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('mail.inbox') }}">Webmail</a></li>
+  <li class="breadcrumb-item active">{{ msg.subject[:30] }}...</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h5 class="card-title mb-0">{{ msg.subject }}</h5>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('mail.compose', reply_to=msg.id) }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-reply-fill me-1"></i> Reply
+          </a>
+          <form method="POST" action="{{ url_for('mail.move_to_trash', message_id=msg.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-danger btn-sm" title="Move to Trash">
+              <i class="bi bi-trash"></i>
+            </button>
+          </form>
+          <a href="{{ url_for('mail.inbox') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Back
+          </a>
+        </div>
+      </div>
+      <div class="card-body p-4">
+        <!-- Message Header -->
+        <div class="d-flex justify-content-between border-bottom pb-3 mb-4">
+          <div class="d-flex align-items-center gap-3">
+            <div class="p-2 bg-primary-subtle text-primary rounded-circle">
+              <i class="bi bi-person-fill fs-4"></i>
+            </div>
+            <div>
+              <strong class="d-block">{{ msg.sender_name or msg.sender_email }}</strong>
+              <small class="text-muted">From: &lt;{{ msg.sender_email }}&gt; · To: &lt;{{ msg.recipient_email }}&gt;</small>
+            </div>
+          </div>
+          <div class="text-end small text-muted">
+            <div>{{ msg.created_at|dt('%B %d, %Y at %H:%M') if msg.created_at else '-' }}</div>
+            <span class="badge bg-secondary-subtle text-secondary">Campus Local Mail</span>
+          </div>
+        </div>
+
+        <!-- Body Content -->
+        <div class="email-body mb-4 p-3 bg-light-subtle rounded" style="white-space: pre-wrap; font-size: .95rem; line-height: 1.6;">{{ msg.body_text }}</div>
+
+        <!-- Attachments -->
+        {% if msg.attachments %}
+          <div class="border-top pt-3">
+            <h6 class="small fw-bold text-muted mb-2"><i class="bi bi-paperclip me-1"></i>Attachments ({{ msg.attachments|length }})</h6>
+            <div class="d-flex flex-wrap gap-2">
+              {% for att in msg.attachments %}
+                <a href="{{ url_for('mail.download_attachment', att_id=att.id) }}" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2">
+                  <i class="bi bi-file-earmark-arrow-down text-primary"></i>
+                  <span>{{ att.filename }}</span>
+                  <small class="text-muted">({{ (att.file_size / 1024)|round(1) }} KB)</small>
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

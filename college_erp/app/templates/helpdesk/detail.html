@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Ticket {{ ticket.ticket_number }}{% endblock %}
+{% block page_title %}Ticket {{ ticket.ticket_number }}{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('helpdesk_ops.dashboard') }}">Helpdesk</a></li>
+  <li class="breadcrumb-item active">{{ ticket.ticket_number }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Ticket Details & Conversation -->
+  <div class="col-lg-8">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+        <div>
+          <span class="badge bg-secondary-subtle text-secondary me-2">{{ ticket.category }}</span>
+          <h5 class="d-inline card-title mb-0">{{ ticket.title }}</h5>
+        </div>
+        <span class="badge {% if ticket.status in ['resolved', 'closed'] %}bg-success{% elif ticket.status == 'new' %}bg-danger{% else %}bg-primary{% endif %} fs-6">
+          {{ ticket.status|upper }}
+        </span>
+      </div>
+      <div class="card-body p-4">
+        <div class="p-3 bg-light-subtle rounded mb-4">
+          <p class="mb-0 text-body" style="white-space: pre-wrap;">{{ ticket.description }}</p>
+        </div>
+
+        {% if ticket.resolution %}
+          <div class="alert alert-success border-success-subtle mb-4">
+            <h6 class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-2"></i>Official Resolution</h6>
+            <div class="small" style="white-space: pre-wrap;">{{ ticket.resolution }}</div>
+          </div>
+        {% endif %}
+
+        <h6 class="fw-bold mb-3 border-bottom pb-2">Conversation & Updates</h6>
+        {% if ticket.comments %}
+          <div class="d-flex flex-column gap-3 mb-4">
+            {% for c in ticket.comments %}
+              <div class="card shadow-sm border-0 {% if c.is_internal %}bg-warning-subtle{% else %}bg-body{% endif %}">
+                <div class="card-body p-3">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold small">
+                      <i class="bi bi-person-circle me-1"></i>
+                      {{ c.author.full_name if c.author else 'Campus AI / System' }}
+                      {% if c.is_internal %}<span class="badge bg-warning text-dark ms-2">Staff Internal Note</span>{% endif %}
+                    </span>
+                    <small class="text-muted">{{ c.created_at|dt('%Y-%m-%d %H:%M') }}</small>
+                  </div>
+                  <div class="small text-body" style="white-space: pre-wrap;">{{ c.body }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small">No comments yet.</p>
+        {% endif %}
+
+        <!-- Add Reply Form -->
+        <form method="POST" action="{{ url_for('helpdesk_ops.comment', ticket_id=ticket.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Add Response / Comment</label>
+            <textarea name="body" class="form-control" rows="3" placeholder="Type your response to the user or note..." required></textarea>
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="is_internal" id="is_internal">
+              <label class="form-check-label small" for="is_internal">Staff internal note only (hidden from student)</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm px-3">
+              <i class="bi bi-reply-fill me-1"></i> Post Comment
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar: Metadata & AI Auto-Reply -->
+  <div class="col-lg-4">
+    <!-- Local Ollama AI Auto-Reply Drawer -->
+    <div class="card shadow-sm border-primary mb-4">
+      <div class="card-header bg-primary text-white py-3 d-flex align-items-center justify-content-between">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-robot me-2"></i>Ollama AI Auto-Reply</h6>
+        <span class="badge bg-white text-primary">Local LLM</span>
+      </div>
+      <div class="card-body p-3">
+        <p class="small text-muted mb-3">
+          Invoke our local Ollama AI model to evaluate this ticket, consult campus policies, and generate an actionable institutional resolution.
+        </p>
+        <form method="POST" action="{{ url_for('helpdesk_ops.trigger_ai_autoreply', ticket_id=ticket.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="apply_status" id="apply_status" checked>
+            <label class="form-check-label small" for="apply_status">
+              Automatically advance ticket status if confident
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-magic me-1"></i> Generate AI Auto-Reply
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Ticket Management Card -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3">
+        <h6 class="mb-0 fw-bold">Ticket Information</h6>
+      </div>
+      <div class="card-body p-3">
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">Raised By:</span>
+            <strong>{{ ticket.raised_by.full_name if ticket.raised_by else 'Unknown' }}</strong>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">Priority:</span>
+            <span class="badge bg-warning-subtle text-warning">{{ ticket.priority }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">SLA Window:</span>
+            <span>{{ ticket.sla_hours }} hours</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">Created:</span>
+            <span>{{ ticket.created_at|dt }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">Target Resolution:</span>
+            <span>{{ ticket.due_at|dt if ticket.due_at else '-' }}</span>
+          </li>
+        </ul>
+
+        <hr class="my-3">
+        <h6 class="small fw-bold mb-2">Update Ticket Status</h6>
+        <form method="POST" action="{{ url_for('helpdesk_ops.update_status', ticket_id=ticket.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2">
+            <select name="status" class="form-select form-select-sm">
+              {% for s in states %}
+                <option value="{{ s }}" {% if ticket.status == s %}selected{% endif %}>{{ s|upper }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <textarea name="resolution" class="form-control form-control-sm" rows="2" placeholder="Official resolution summary (if resolving)...">{{ ticket.resolution or '' }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Update Status</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

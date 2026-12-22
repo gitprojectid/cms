@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Campus Webmail{% endblock %}
+{% block page_title %}Campus Webmail{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item active">Webmail</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Mailbox Sidebar Folders -->
+  <div class="col-md-3">
+    <div class="d-grid mb-3">
+      <a href="{{ url_for('mail.compose') }}" class="btn btn-primary btn-lg shadow-sm">
+        <i class="bi bi-pencil-square me-2"></i> Compose
+      </a>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="list-group list-group-flush small">
+        <a href="{{ url_for('mail.inbox') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if current_folder == 'inbox' %}active{% endif %}">
+          <span><i class="bi bi-inbox-fill me-2"></i> Inbox</span>
+          {% if inbox_unread %}<span class="badge bg-danger rounded-pill">{{ inbox_unread }}</span>{% endif %}
+        </a>
+        <a href="{{ url_for('mail.sent') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if current_folder == 'sent' %}active{% endif %}">
+          <span><i class="bi bi-send-fill me-2"></i> Sent Messages</span>
+        </a>
+        <a href="{{ url_for('mail.drafts') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if current_folder == 'drafts' %}active{% endif %}">
+          <span><i class="bi bi-file-earmark-text me-2"></i> Drafts</span>
+        </a>
+        <a href="{{ url_for('mail.trash') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if current_folder == 'trash' %}active{% endif %}">
+          <span><i class="bi bi-trash-fill me-2"></i> Trash</span>
+        </a>
+      </div>
+      <div class="card-footer bg-body-tertiary small text-muted">
+        <div class="text-truncate" title="{{ my_email }}"><i class="bi bi-person-check me-1"></i>{{ my_email }}</div>
+        <div class="text-truncate" style="font-size: .75rem;"><i class="bi bi-hdd-network me-1"></i>Local SMTP Active</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages List -->
+  <div class="col-md-9">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h5 class="card-title mb-0 text-capitalize">
+          <i class="bi bi-folder2-open text-primary me-2"></i>
+          {{ current_folder }}
+        </h5>
+        <form method="GET" class="d-flex gap-2">
+          <div class="input-group input-group-sm" style="width: 250px;">
+            <input type="text" name="q" class="form-control" placeholder="Search emails..." value="{{ q }}">
+            <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
+          </div>
+        </form>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <tbody>
+            {% if messages %}
+              {% for m in messages %}
+                <tr class="{% if not m.is_read and current_folder == 'inbox' %}fw-bold bg-light-subtle{% endif %}">
+                  <td style="width: 40px;" class="ps-3">
+                    <button class="btn btn-sm btn-link text-decoration-none p-0 text-warning" onclick="toggleStar({{ m.id }}, this)">
+                      <i class="bi {% if m.is_starred %}bi-star-fill{% else %}bi-star text-muted{% endif %}"></i>
+                    </button>
+                  </td>
+                  <td style="width: 220px;" class="text-truncate">
+                    {% if current_folder == 'sent' %}
+                      To: {{ m.recipient_email }}
+                    {% else %}
+                      {{ m.sender_name or m.sender_email }}
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a href="{{ url_for('mail.read_message', message_id=m.id) }}" class="text-body text-decoration-none d-block text-truncate" style="max-width: 450px;">
+                      {{ m.subject }}
+                      <span class="text-muted fw-normal"> - {{ m.body_text[:60] }}...</span>
+                    </a>
+                  </td>
+                  <td style="width: 40px;">
+                    {% if m.attachments %}
+                      <i class="bi bi-paperclip text-muted" title="{{ m.attachments|length }} attachment(s)"></i>
+                    {% endif %}
+                  </td>
+                  <td style="width: 140px;" class="text-end small text-muted pe-3">
+                    {{ m.created_at|dt('%b %d, %H:%M') if m.created_at else '-' }}
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="5" class="text-center py-5 text-muted">
+                  <i class="bi bi-mailbox fs-1 d-block mb-2 text-primary opacity-50"></i>
+                  No messages in {{ current_folder }}.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function toggleStar(msgId, btn) {
+  try {
+    const resp = await window.erpFetch(`/mail/${msgId}/toggle-star`, { method: "POST" });
+    const data = await resp.json();
+    const icon = btn.querySelector("i");
+    if (data.starred) {
+      icon.className = "bi bi-star-fill";
+      icon.classList.remove("text-muted");
+    } else {
+      icon.className = "bi bi-star text-muted";
+    }
+  } catch(e) {}
+}
+</script>
+{% endblock %}

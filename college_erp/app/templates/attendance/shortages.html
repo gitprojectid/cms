@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Attendance Shortage Defaulter List{% endblock %}
+{% block page_title %}Attendance Shortage Defaulters (&lt; {{ min_pct }}%){% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('attendance_ops.entry') }}">Attendance</a></li>
+  <li class="breadcrumb-item active">Shortages</li>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+    <div>
+      <h5 class="card-title mb-0 text-danger"><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Condonation & Shortage Warning List</h5>
+      <small class="text-muted">Students with overall attendance below the mandatory threshold of {{ min_pct }}%</small>
+    </div>
+    <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i> Print Warning List
+    </button>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Roll No</th>
+          <th>Student Name</th>
+          <th>Department</th>
+          <th>Total Classes</th>
+          <th>Attended</th>
+          <th>Attendance %</th>
+          <th>Parent Phone</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if rows %}
+          {% for r in rows %}
+            <tr>
+              <td><code>{{ r.student.roll_number }}</code></td>
+              <td><strong>{{ r.student.full_name }}</strong></td>
+              <td>{{ r.student.department.name if r.student.department else '-' }}</td>
+              <td>{{ r.total }}</td>
+              <td>{{ r.attended }}</td>
+              <td><span class="badge bg-danger fs-6">{{ r.percent }}%</span></td>
+              <td>{{ r.student.phone or '-' }}</td>
+              <td>
+                <a href="{{ url_for('attendance_ops.student_report', student_id=r.student.id) }}" class="btn btn-sm btn-outline-primary">
+                  View Breakdown
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-5 text-success">
+              <i class="bi bi-check-circle-fill fs-1 d-block mb-2"></i>
+              No students currently below {{ min_pct }}% attendance.
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

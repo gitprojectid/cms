@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Examination Results - {{ exam.name }}{% endblock %}
+{% block page_title %}Examination Results & Transcripts{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('examinations_ops.index') }}">Examinations</a></li>
+  <li class="breadcrumb-item active">{{ exam.name }} Results</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Total Results Computed</div>
+      <div class="stat-value text-primary">{{ results|length }}</div>
+      <small class="text-muted">Aggregated across all subjects</small>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Pass Percentage</div>
+      <div class="stat-value text-success">{{ pass_pct }}%</div>
+      <small class="text-muted">Minimum 40% aggregate threshold</small>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm stat-card p-3">
+      <div class="stat-label">Publication Status</div>
+      <div class="stat-value text-info">
+        {% if exam.is_published %}
+          <span class="badge bg-success">Published to Portal</span>
+        {% else %}
+          <span class="badge bg-warning text-dark">Draft / Internal</span>
+        {% endif %}
+      </div>
+      <small class="text-muted">Student & Parent Portal Visibility</small>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <h5 class="card-title mb-0"><i class="bi bi-award text-primary me-2"></i>Results Grade Ledger: {{ exam.name }}</h5>
+    <div class="d-flex gap-2">
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="bi bi-arrow-repeat me-1"></i> Recompute & Publish Results
+        </button>
+      </form>
+      <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+        <i class="bi bi-printer me-1"></i> Print Result Sheet
+      </button>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" data-datatable>
+      <thead class="table-light">
+        <tr>
+          <th>Roll No</th>
+          <th>Student Name</th>
+          <th>Subject</th>
+          <th>Total Marks</th>
+          <th>Percentage</th>
+          <th>Grade</th>
+          <th>Grade Points</th>
+          <th>Verdict</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if results %}
+          {% for r in results %}
+            <tr>
+              <td><code>{{ r.student.roll_number if r.student else '-' }}</code></td>
+              <td><strong>{{ r.student.full_name if r.student else '-' }}</strong></td>
+              <td>{{ r.subject.name if r.subject else '-' }}</td>
+              <td>{{ r.total_marks or '-' }}</td>
+              <td>{{ r.percentage or '-' }}%</td>
+              <td><span class="badge bg-secondary-subtle text-secondary fs-6">{{ r.grade or 'F' }}</span></td>
+              <td>{{ r.grade_points or '0.0' }}</td>
+              <td>
+                {% if r.is_pass %}
+                  <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>PASS</span>
+                {% else %}
+                  <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>FAIL</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-5 text-muted">No results computed yet. Click "Recompute & Publish Results" above.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

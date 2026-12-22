@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+{% block title %}Local DL & NLP Exam Evaluator{% endblock %}
+{% block page_title %}Local DL & NLP Exam Evaluator{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('examinations_ops.index') }}">Examinations</a></li>
+  <li class="breadcrumb-item active">AI Evaluator</li>
+{% endblock %}
+
+{% block content %}
+<!-- Selection Header -->
+<div class="card shadow-sm mb-4">
+  <div class="card-body p-3 bg-light-subtle">
+    <form method="GET" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Examination</label>
+        <select name="exam_id" class="form-select form-select-sm" onchange="this.form.submit()">
+          {% for ex in exams %}
+            <option value="{{ ex.id }}" {% if selected_exam and selected_exam.id == ex.id %}selected{% endif %}>{{ ex.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Subject</label>
+        <select name="subject_id" class="form-select form-select-sm" onchange="this.form.submit()">
+          {% for s in subjects %}
+            <option value="{{ s.id }}" {% if selected_subject and selected_subject.id == s.id %}selected{% endif %}>{{ s.code }} - {{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Student</label>
+        <select name="student_id" class="form-select form-select-sm" onchange="this.form.submit()">
+          {% for st in students %}
+            <option value="{{ st.id }}" {% if selected_student and selected_student.id == st.id %}selected{% endif %}>{{ st.roll_number }} - {{ st.full_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Official Model Answer Key -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm mb-4 h-100">
+      <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+        <div>
+          <h5 class="card-title mb-0"><i class="bi bi-journal-check text-primary me-2"></i>Official Model Answer Key</h5>
+          <small class="text-muted">Registered rubric criteria, concepts, and weightages</small>
+        </div>
+        <button class="btn btn-outline-primary btn-sm" data-bs-toggle="collapse" data-bs-target="#newKeyCollapse">
+          <i class="bi bi-plus-lg me-1"></i> Add / Edit Key
+        </button>
+      </div>
+
+      <div class="card-body p-4">
+        <!-- Add / Edit Model Answer Collapse Form -->
+        <div class="collapse mb-4" id="newKeyCollapse">
+          <div class="p-3 border rounded bg-light-subtle">
+            <h6 class="fw-bold mb-3 small">Define Question Model Answer Key</h6>
+            <form method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="save_model_answer">
+              <input type="hidden" name="exam_id" value="{{ selected_exam.id if selected_exam else '' }}">
+              <input type="hidden" name="subject_id" value="{{ selected_subject.id if selected_subject else '' }}">
+              <input type="hidden" name="student_id" value="{{ selected_student.id if selected_student else '' }}">
+
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label small fw-semibold">Question Number</label>
+                  <input type="text" name="question_number" class="form-control form-control-sm" placeholder="e.g. Q1.a" value="Q1" required>
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-semibold">Maximum Marks</label>
+                  <input type="number" step="0.5" name="max_marks" class="form-control form-control-sm" value="10" required>
+                </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Question Text</label>
+                <input type="text" name="question_text" class="form-control form-control-sm" placeholder="e.g. Explain Deadlock conditions in Operating Systems" required>
+              </div>
+              <div class="mb-2">
+                <label class="form-label small fw-semibold">Official Model Answer Text</label>
+                <textarea name="model_answer" class="form-control form-control-sm" rows="4" placeholder="Detailed official answer text..." required></textarea>
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Mandatory Key Concepts (Comma separated)</label>
+                <input type="text" name="key_concepts" class="form-control form-control-sm" placeholder="e.g. mutual exclusion, hold and wait, no preemption, circular wait">
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm w-100">Save Model Answer Key</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- List of Registered Questions -->
+        {% if model_answers %}
+          <div class="accordion" id="modelAnswerAccordion">
+            {% for ma in model_answers %}
+              <div class="accordion-item mb-2 border rounded">
+                <h2 class="accordion-header" id="heading{{ ma.id }}">
+                  <button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ ma.id }}">
+                    <span class="badge bg-primary me-2">{{ ma.question_number }}</span>
+                    <strong class="text-truncate me-2">{{ ma.question_text }}</strong>
+                    <span class="badge bg-secondary ms-auto me-2">{{ ma.max_marks }} marks</span>
+                  </button>
+                </h2>
+                <div id="collapse{{ ma.id }}" class="accordion-collapse collapse" data-bs-parent="#modelAnswerAccordion">
+                  <div class="accordion-body small bg-light-subtle">
+                    <p class="mb-2 fw-semibold">Model Answer Key:</p>
+                    <div class="p-2 border rounded bg-body mb-2" style="white-space: pre-wrap;">{{ ma.model_answer }}</div>
+                    {% if ma.key_concepts %}
+                      <div>
+                        <strong>Key Concepts:</strong>
+                        <div class="d-flex flex-wrap gap-1 mt-1">
+                          {% for c in ma.key_concepts.split(',') %}
+                            <span class="badge bg-info-subtle text-info">{{ c.strip() }}</span>
+                          {% endfor %}
+                        </div>
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-file-earmark-plus fs-1 d-block mb-2 text-primary opacity-50"></i>
+            No model answers registered for this subject yet. Click "+ Add / Edit Key" above.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Student Answer Evaluation -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm mb-4 h-100">
+      <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+        <div>
+          <h5 class="card-title mb-0"><i class="bi bi-cpu text-success me-2"></i>Evaluate Student Answer</h5>
+          <small class="text-muted">TF-IDF Vector Embeddings + Cosine Similarity + Concept Matching</small>
+        </div>
+      </div>
+
+      <div class="card-body p-4">
+        {% if selected_student %}
+          <div class="d-flex align-items-center gap-3 p-3 bg-light-subtle rounded mb-3">
+            <i class="bi bi-person-circle fs-3 text-primary"></i>
+            <div>
+              <strong class="d-block">{{ selected_student.full_name }}</strong>
+              <small class="text-muted">Roll No: {{ selected_student.roll_number }} · Dept: {{ selected_student.department.name if selected_student.department else 'Engineering' }}</small>
+            </div>
+          </div>
+
+          <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="evaluate_answer">
+            <input type="hidden" name="exam_id" value="{{ selected_exam.id if selected_exam else '' }}">
+            <input type="hidden" name="subject_id" value="{{ selected_subject.id if selected_subject else '' }}">
+            <input type="hidden" name="student_id" value="{{ selected_student.id if selected_student else '' }}">
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Select Question to Evaluate</label>
+              <select name="question_number" class="form-select form-select-sm" required>
+                {% for ma in model_answers %}
+                  <option value="{{ ma.question_number }}">{{ ma.question_number }}: {{ ma.question_text[:60] }} ({{ ma.max_marks }}m)</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Student Submitted Answer Text</label>
+              <textarea name="student_answer" class="form-control" rows="6" placeholder="Paste or transcribe student answer here..." required></textarea>
+            </div>
+
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" name="update_marks_table" id="update_marks_table" checked>
+              <label class="form-check-label small" for="update_marks_table">
+                Sync evaluated marks directly into student official Mark & Result sheets
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-success w-100 py-2 d-flex align-items-center justify-content-center gap-2">
+              <i class="bi bi-robot fs-5"></i>
+              <span>Run Local DL & Semantic Evaluation</span>
+            </button>
+          </form>
+        {% else %}
+          <p class="text-muted">Please select a student from the header dropdown.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch Analytics & Collusion Audit Section -->
+  {% if batch_stats %}
+  <div class="col-12">
+    <div class="card shadow-sm border-primary-subtle mb-4">
+      <div class="card-header bg-primary-subtle py-3 d-flex align-items-center justify-content-between">
+        <div>
+          <h5 class="card-title mb-0 text-primary-emphasis">
+            <i class="bi bi-bar-chart-line-fill me-2"></i>Cohort Batch Evaluation & Grade Curve Distribution
+          </h5>
+          <small class="text-muted">Statistical performance analysis across {{ batch_stats.total_submissions }} evaluated student answer sheets</small>
+        </div>
+        <span class="badge bg-primary fs-6">{{ batch_stats.pass_percentage }}% Passing</span>
+      </div>
+      <div class="card-body p-4">
+        <!-- Top Metrics Row -->
+        <div class="row g-3 text-center mb-4">
+          <div class="col-md-2 col-6">
+            <div class="p-3 bg-light rounded border">
+              <small class="text-muted d-block">Submissions</small>
+              <strong class="fs-4">{{ batch_stats.total_submissions }}</strong>
+            </div>
+          </div>
+          <div class="col-md-2 col-6">
+            <div class="p-3 bg-light rounded border">
+              <small class="text-muted d-block">Class Mean</small>
+              <strong class="fs-4 text-primary">{{ batch_stats.mean_score }}</strong>
+            </div>
+          </div>
+          <div class="col-md-2 col-6">
+            <div class="p-3 bg-light rounded border">
+              <small class="text-muted d-block">Median</small>
+              <strong class="fs-4">{{ batch_stats.median_score }}</strong>
+            </div>
+          </div>
+          <div class="col-md-2 col-6">
+            <div class="p-3 bg-light rounded border">
+              <small class="text-muted d-block">Std Dev (σ)</small>
+              <strong class="fs-4 text-secondary">{{ batch_stats.std_dev }}</strong>
+            </div>
+          </div>
+          <div class="col-md-2 col-6">
+            <div class="p-3 bg-light rounded border">
+              <small class="text-muted d-block">Highest</small>
+              <strong class="fs-4 text-success">{{ batch_stats.max_score }}</strong>
+            </div>
+          </div>
+          <div class="col-md-2 col-6">
+            <div class="p-3 bg-light rounded border">
+              <small class="text-muted d-block">Lowest</small>
+              <strong class="fs-4 text-danger">{{ batch_stats.min_score }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grade Curve Distribution -->
+        <h6 class="fw-bold mb-2 small text-uppercase text-muted">Grade Curve Breakdown</h6>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% for grade, count in batch_stats.grade_distribution.items() %}
+            <div class="border rounded p-2 flex-grow-1 text-center bg-body">
+              <span class="d-block fw-semibold small">{{ grade }}</span>
+              <span class="fs-5 fw-bold text-primary">{{ count }}</span>
+              <small class="text-muted d-block">{{ (count / batch_stats.total_submissions * 100)|round(1) }}%</small>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Collusion & Similarity Warnings -->
+        {% if collusion_alerts %}
+          <div class="alert alert-warning border-warning d-flex align-items-start gap-3 mt-4 mb-0" role="alert">
+            <i class="bi bi-shield-exclamation fs-3 text-warning"></i>
+            <div class="flex-grow-1">
+              <h6 class="alert-heading fw-bold mb-1">Pairwise Collusion / Copy-Paste Flags Detected!</h6>
+              <p class="small mb-2">The Deep Learning similarity matrix detected suspiciously identical sentence structures between answer pairs:</p>
+              <div class="table-responsive bg-body rounded border">
+                <table class="table table-sm table-borderless align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Student 1</th>
+                      <th>Student 2</th>
+                      <th>Text Similarity</th>
+                      <th>Severity</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for ca in collusion_alerts %}
+                      <tr>
+                        <td><strong>{{ ca.student_a_name }}</strong></td>
+                        <td><strong>{{ ca.student_b_name }}</strong></td>
+                        <td><span class="badge bg-danger">{{ ca.similarity_percent }} Overlap</span></td>
+                        <td><span class="badge bg-warning text-dark">{{ ca.severity }}</span></td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div class="alert alert-success d-flex align-items-center gap-2 mb-0 py-2">
+            <i class="bi bi-shield-check fs-5 text-success"></i>
+            <small class="fw-semibold">No plagiarism or cross-student collusion detected across this batch (Similarity &lt; 75%).</small>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Recent Evaluations for Selected Student -->
+  <div class="col-12">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-body py-3">
+        <h5 class="card-title mb-0"><i class="bi bi-award text-primary me-2"></i>Automated Evaluation Report Sheets</h5>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Q No</th>
+              <th>Marks Awarded</th>
+              <th>Semantic Similarity</th>
+              <th>Keyword Coverage</th>
+              <th>Engine</th>
+              <th>Matched Concepts</th>
+              <th>AI Examiner Feedback</th>
+              <th>Evaluated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if evaluations %}
+              {% for ev in evaluations %}
+                <tr>
+                  <td><span class="badge bg-primary">{{ ev.question_number }}</span></td>
+                  <td>
+                    <strong class="fs-6 text-success">{{ ev.marks_awarded }}</strong>
+                    <span class="text-muted">/ {{ ev.max_marks }}</span>
+                  </td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="progress flex-grow-1" style="height: 6px; width: 80px;">
+                        <div class="progress-bar bg-info" style="width: {{ (ev.semantic_similarity * 100)|round }}%;"></div>
+                      </div>
+                      <small>{{ (ev.semantic_similarity * 100)|round(1) }}%</small>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="progress flex-grow-1" style="height: 6px; width: 80px;">
+                        <div class="progress-bar bg-success" style="width: {{ (ev.keyword_coverage * 100)|round }}%;"></div>
+                      </div>
+                      <small>{{ (ev.keyword_coverage * 100)|round(1) }}%</small>
+                    </div>
+                  </td>
+                  <td><code>{{ ev.evaluator_engine }}</code></td>
+                  <td>
+                    <small class="text-muted text-truncate d-inline-block" style="max-width: 180px;">
+                      {{ ev.matched_keywords }}
+                    </small>
+                  </td>
+                  <td>
+                    <small class="text-body d-block" style="max-width: 320px;">
+                      {{ ev.feedback }}
+                    </small>
+                  </td>
+                  <td><small class="text-muted">{{ ev.created_at|dt('%Y-%m-%d %H:%M') if ev.created_at else '-' }}</small></td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="8" class="text-center py-4 text-muted">No evaluations performed for this student yet.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

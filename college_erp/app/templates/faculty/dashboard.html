@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Faculty Dashboard - College ERP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-person-workspace text-primary me-2"></i>Faculty Academic Portal</h1>
+            <p class="text-muted small mb-0">Teaching Assignments, Class Timetable, and Academic Duties</p>
+        </div>
+        <div class="btn-group">
+            <a href="{{ url_for('faculty_ops.workload') }}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-speedometer2 me-1"></i> Department Workload
+            </a>
+            <a href="{{ url_for('attendance_ops.entry') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-check2-square me-1"></i> Take Attendance
+            </a>
+        </div>
+    </div>
+
+    {% if not employee %}
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-2"></i> No faculty employee profile is linked to your user account. Please contact the administrator.
+    </div>
+    {% else %}
+    <!-- Summary KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Designation & Dept</div>
+                    <div class="h5 mb-0 fw-bold">{{ employee.designation or 'Faculty' }}</div>
+                    <div class="small text-muted">{{ employee.department.name if employee.department else 'General' }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-success border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Assigned Subjects</div>
+                    <div class="h4 mb-0 fw-bold text-success">{{ allocations|length }}</div>
+                    <div class="small text-muted">Active Teaching Units</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-info border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Weekly Lecture Hours</div>
+                    <div class="h4 mb-0 fw-bold text-info">{{ workload_hours }} <span class="fs-6 text-muted">/ {{ max_hours or 18 }} hrs</span></div>
+                    <div class="small text-muted">Scheduled periods</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Exam / Duty Roles</div>
+                    <div class="h4 mb-0 fw-bold text-warning">{{ duties|length }}</div>
+                    <div class="small text-muted">Evaluation & Invigilation</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Assigned Subjects -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0"><i class="bi bi-journal-bookmark text-primary me-2"></i>My Teaching Allocations</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Subject</th>
+                                    <th>Code</th>
+                                    <th>Section</th>
+                                    <th>Weekly Hrs</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for alloc in allocations %}
+                                <tr>
+                                    <td class="fw-semibold">{{ alloc.subject.name if alloc.subject else 'Subject #' ~ alloc.subject_id }}</td>
+                                    <td><code>{{ alloc.subject.code if alloc.subject else '-' }}</code></td>
+                                    <td><span class="badge bg-secondary">{{ alloc.section.name if alloc.section else '-' }}</span></td>
+                                    <td>{{ alloc.weekly_hours or 4 }} hrs</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">No subject allocations found.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weekly Schedule / Timetable -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0"><i class="bi bi-calendar3 text-success me-2"></i>Weekly Schedule Slots</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Day</th>
+                                    <th>Subject</th>
+                                    <th>Section</th>
+                                    <th>Room</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for t in timetable %}
+                                <tr>
+                                    <td class="fw-semibold">{{ t.day_of_week or 'Monday' }}</td>
+                                    <td>{{ t.subject.name if t.subject else '-' }}</td>
+                                    <td><span class="badge bg-light text-dark border">{{ t.section.name if t.section else '-' }}</span></td>
+                                    <td><i class="bi bi-geo-alt text-danger me-1"></i>{{ t.room.code if t.room else (t.room_id or '-') }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">No scheduled timetable periods found.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Examination Duties -->
+        {% if duties %}
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0"><i class="bi bi-shield-check text-warning me-2"></i>Assigned Examination Duties</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Role</th>
+                                    <th>Subject / Paper</th>
+                                    <th>Exam</th>
+                                    <th>Script Quota</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in duties %}
+                                <tr>
+                                    <td><span class="badge bg-info text-dark text-capitalize">{{ d.role }}</span></td>
+                                    <td class="fw-semibold">{{ d.subject.name if d.subject else '-' }}</td>
+                                    <td>{{ d.exam.name if d.exam else '-' }}</td>
+                                    <td>{{ d.scripts_allocated or 0 }} scripts</td>
+                                    <td><span class="badge bg-success text-capitalize">{{ d.status }}</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Outstanding Fee Defaulters{% endblock %}
+{% block page_title %}Outstanding Fee Dues Report{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item"><a href="{{ url_for('fees_ops.counter') }}">Fee Counter</a></li>
+  <li class="breadcrumb-item active">Outstanding</li>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3 d-flex align-items-center justify-content-between">
+    <div>
+      <h5 class="card-title mb-0 text-danger"><i class="bi bi-clock-history me-2"></i>Pending Fee Balances & Defaulters</h5>
+      <small class="text-muted">Total students with dues: {{ rows|length }}</small>
+    </div>
+    <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i> Print Statement
+    </button>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" data-datatable>
+      <thead class="table-light">
+        <tr>
+          <th>Roll No</th>
+          <th>Student Name</th>
+          <th>Course</th>
+          <th>Contact Phone</th>
+          <th>Outstanding Balance</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if rows %}
+          {% for r in rows %}
+            <tr>
+              <td><code>{{ r.student.roll_number }}</code></td>
+              <td><strong>{{ r.student.full_name }}</strong></td>
+              <td>{{ r.student.course.code if r.student.course else '-' }}</td>
+              <td>{{ r.student.phone or '-' }}</td>
+              <td><strong class="text-danger fs-6">{{ r.balance|money }}</strong></td>
+              <td class="text-end">
+                <a href="{{ url_for('fees_ops.counter', student_id=r.student.id) }}" class="btn btn-sm btn-outline-success">
+                  <i class="bi bi-cash me-1"></i> Collect Payment
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="6" class="text-center py-5 text-success">
+              <i class="bi bi-check-circle-fill fs-1 d-block mb-2"></i>
+              No students currently have outstanding fee dues!
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

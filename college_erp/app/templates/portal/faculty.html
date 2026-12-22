@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Faculty Portal - {{ employee.user.full_name if employee.user else employee.employee_code }}{% endblock %}
+{% block page_title %}Faculty Portal{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item active">Faculty Portal</li>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm p-4 mb-4 bg-body">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="p-3 bg-success text-white rounded-circle">
+        <i class="bi bi-person-workspace fs-2"></i>
+      </div>
+      <div>
+        <h4 class="mb-1 fw-bold">{{ employee.user.full_name if employee.user else 'Faculty Member' }}</h4>
+        <div class="d-flex flex-wrap gap-2 text-muted small">
+          <span>Code: <strong>{{ employee.employee_code }}</strong></span>
+          <span>·</span>
+          <span>Dept: {{ employee.department.name if employee.department else '-' }}</span>
+          <span>·</span>
+          <span>Designation: {{ employee.designation or 'Professor' }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('examinations_ops.ai_evaluator') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-cpu me-1"></i> AI Exam Evaluator
+      </a>
+      <a href="{{ url_for('attendance_ops.entry') }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-calendar-check me-1"></i> Log Attendance
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Allocated Subjects & Workload -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-body py-3">
+        <h5 class="card-title mb-0"><i class="bi bi-book text-primary me-2"></i>Allocated Subjects</h5>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Subject Code</th>
+              <th>Subject Name</th>
+              <th>Credits</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if allocations %}
+              {% for a in allocations %}
+                <tr>
+                  <td><code>{{ a.subject.code if a.subject else '-' }}</code></td>
+                  <td><strong>{{ a.subject.name if a.subject else '-' }}</strong></td>
+                  <td>{{ a.subject.credits if a.subject else '-' }}</td>
+                  <td>
+                    <a href="{{ url_for('examinations_ops.marks_entry', subject_id=a.subject_id) }}" class="btn btn-sm btn-outline-primary">
+                      Marks Entry
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted">No subject allocations for this semester.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weekly Teaching Periods -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-body py-3">
+        <h5 class="card-title mb-0"><i class="bi bi-clock-history text-success me-2"></i>Teaching Timetable</h5>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Day</th>
+              <th>Period</th>
+              <th>Class Section</th>
+              <th>Room</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if timetable %}
+              {% for t in timetable %}
+                <tr>
+                  <td>Day {{ t.day_of_week }}</td>
+                  <td>Period {{ t.period.period_number if t.period else '-' }}</td>
+                  <td><strong>{{ t.section.name if t.section else '-' }}</strong></td>
+                  <td><code>{{ t.room.room_number if t.room else '-' }}</code></td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted">No timetable periods assigned yet.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

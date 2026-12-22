@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Institution dashboard{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  {% set cards = [
+    ('Students', stats.total_students, 'bi-people', 'primary'),
+    ('Faculty', stats.total_faculty, 'bi-person-badge', 'success'),
+    ('Departments', stats.departments, 'bi-diagram-3', 'info'),
+    ('Courses', stats.courses, 'bi-journal-bookmark', 'warning'),
+    ('Attendance %', stats.attendance_pct, 'bi-calendar-check', 'primary'),
+    ('Pass %', stats.pass_pct, 'bi-clipboard-data', 'success'),
+    ('Fees collected', stats.collected, 'bi-cash-coin', 'success'),
+    ('Pending fees', stats.pending_fees, 'bi-exclamation-circle', 'danger'),
+    ('Hostel occupancy %', stats.hostel_pct, 'bi-house-door', 'info'),
+    ('Transport users', stats.transport_users, 'bi-bus-front', 'secondary'),
+    ('Open maintenance', stats.open_maintenance, 'bi-wrench-adjustable', 'warning'),
+    ('Open helpdesk', stats.open_tickets, 'bi-life-preserver', 'danger'),
+  ] %}
+  {% for label, value, icon, color in cards %}
+  <div class="col-6 col-md-4 col-xl-3">
+    <div class="card stat-card h-100">
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+          <div class="stat-label">{{ label }}</div>
+          <div class="stat-value text-{{ color }}">{{ value }}</div>
+        </div>
+        <i class="bi {{ icon }} stat-icon text-{{ color }}"></i>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header bg-transparent"><i class="bi bi-bar-chart me-1"></i>Students by department</div>
+      <div class="card-body"><div style="height:280px"><canvas id="deptChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header bg-transparent"><i class="bi bi-pie-chart me-1"></i>Network devices</div>
+      <div class="card-body">
+        <p class="mb-2">Online: <strong>{{ stats.devices_online }}</strong> / {{ stats.devices_total }}</p>
+        <div style="height:220px"><canvas id="deviceChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header bg-transparent"><i class="bi bi-graph-up me-1"></i>Fee collection by month</div>
+      <div class="card-body"><div style="height:260px"><canvas id="feeChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header bg-transparent"><i class="bi bi-activity me-1"></i>Attendance records by semester</div>
+      <div class="card-body"><div style="height:260px"><canvas id="attChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-md-6">
+    <div class="card"><div class="card-body">
+      <h6 class="text-muted">Upcoming examinations</h6>
+      <div class="display-6">{{ stats.upcoming_exams }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-6">
+    <div class="card"><div class="card-body">
+      <h6 class="text-muted">Active library loans</h6>
+      <div class="display-6">{{ stats.library_active }}</div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+fetch("{{ url_for('dashboard.stats_json') }}").then(r => r.json()).then(d => {
+  erpChart('deptChart', 'bar', d.students_by_department.labels, d.students_by_department.values, 'Students');
+  erpChart('feeChart', 'line', d.fees_by_month.labels, d.fees_by_month.values, 'Collected');
+  erpChart('attChart', 'bar', d.attendance_by_semester.labels, d.attendance_by_semester.values, 'Records');
+  erpChart('deviceChart', 'doughnut',
+    ['Online', 'Offline / other'],
+    [d.summary.devices_online, Math.max(0, d.summary.devices_total - d.summary.devices_online)],
+    'Devices', ['#16a34a', '#dc2626']);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header bg-transparent"><i class="bi bi-person-gear me-1"></i>Profile</div>
+      <div class="card-body">
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Username</label>
+              <input class="form-control" value="{{ current_user.username }}" disabled></div>
+            <div class="col-md-6"><label class="form-label">Full name</label>
+              <input class="form-control" name="full_name" value="{{ current_user.full_name }}"></div>
+            <div class="col-md-6"><label class="form-label">Email</label>
+              <input class="form-control" type="email" name="email" value="{{ current_user.email }}"></div>
+            <div class="col-md-6"><label class="form-label">Phone</label>
+              <input class="form-control" name="phone" value="{{ current_user.phone or '' }}"></div>
+            <div class="col-md-6"><label class="form-label">Preferred theme</label>
+              <select class="form-select" name="preferred_theme">
+                <option value="light" {{ 'selected' if current_user.preferred_theme == 'light' }}>Light</option>
+                <option value="dark" {{ 'selected' if current_user.preferred_theme == 'dark' }}>Dark</option>
+              </select></div>
+          </div>
+          <button class="btn btn-primary mt-3" type="submit">Save profile</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header bg-transparent"><i class="bi bi-shield-check me-1"></i>Access</div>
+      <div class="card-body">
+        <p class="mb-1"><strong>Roles:</strong>
+          {% for code in current_user.role_codes %}<span class="badge text-bg-secondary">{{ code }}</span> {% endfor %}
+        </p>
+        <p class="mb-1"><strong>Permissions:</strong> {{ current_user.permission_codes()|length }}</p>
+        <p class="mb-1"><strong>MFA:</strong> {{ 'Enabled' if current_user.mfa_enabled else 'Disabled' }}</p>
+        <p class="mb-0"><strong>Last login:</strong> {{ current_user.last_login_at|dt('%d %b %Y %H:%M') }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

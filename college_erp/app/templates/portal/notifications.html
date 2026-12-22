@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications & Announcements{% endblock %}
+
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('dashboard.index') }}">Home</a></li>
+  <li class="breadcrumb-item active">Notifications</li>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-body py-3">
+    <h5 class="card-title mb-0"><i class="bi bi-bell text-primary me-2"></i>Inbox Alerts</h5>
+  </div>
+  <div class="list-group list-group-flush">
+    {% if notes %}
+      {% for n in notes %}
+        <div class="list-group-item p-3 {% if not n.is_read %}bg-light-subtle{% endif %}">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong class="text-primary">{{ n.title or 'Institutional Notice' }}</strong>
+            <small class="text-muted">{{ n.created_at|dt('%Y-%m-%d %H:%M') }}</small>
+          </div>
+          <p class="mb-0 small text-body">{{ n.body }}</p>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="p-5 text-center text-muted">
+        <i class="bi bi-bell-slash fs-1 text-primary opacity-50 mb-2 d-block"></i>
+        No new notifications.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

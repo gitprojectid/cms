@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Training & Placement Cell - College ERP{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1"><i class="bi bi-briefcase text-primary me-2"></i>Training & Placement Cell</h1>
+            <p class="text-muted small mb-0">Corporate Recruitment Drives, Offers, Internships, and Compensation Packages</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('company.list') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-buildings me-1"></i> Partner Companies
+            </a>
+            <a href="{{ url_for('placement_drive.list') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-calendar-event me-1"></i> Campus Drives
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Recruiting Partners</div>
+                    <div class="h3 mb-0 fw-bold">{{ companies }}</div>
+                    <div class="small text-muted">Tier-1 & Core employers</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-success border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Campus Job Offers</div>
+                    <div class="h3 mb-0 fw-bold text-success">{{ selected }}</div>
+                    <div class="small text-muted">Students selected / placed</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-info border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Placement Drives</div>
+                    <div class="h3 mb-0 fw-bold text-info">{{ drives }}</div>
+                    <div class="small text-muted">Conducted this session</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="text-muted small">Internship Allocations</div>
+                    <div class="h3 mb-0 fw-bold text-warning">{{ internships }}</div>
+                    <div class="small text-muted">Summer / semester industrial stints</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Top Placement Offers -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0"><i class="bi bi-trophy text-warning me-2"></i>Top Compensation Packages (LPA)</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Company</th>
+                                    <th>Designation</th>
+                                    <th>Package (CTC)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for app in top %}
+                                <tr>
+                                    <td class="fw-semibold">{{ app.student.full_name if app.student else 'Candidate #' ~ app.student_id }}</td>
+                                    <td>{{ app.drive.company.name if app.drive and app.drive.company else 'Recruiter' }}</td>
+                                    <td>{{ app.offer_role or 'Software Engineer' }}</td>
+                                    <td><span class="badge bg-success-subtle text-success border border-success fw-bold fs-6">₹ {{ "%.1f"|format(app.offer_package_lpa or 0) }} LPA</span></td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">No top packages recorded yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- By Department -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0"><i class="bi bi-pie-chart text-secondary me-2"></i>Placements by Department</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for dept_name, cnt in by_dept %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center py-3">
+                            <span class="fw-semibold">{{ dept_name }}</span>
+                            <span class="badge bg-primary rounded-pill px-3 py-2">{{ cnt }} placed</span>
+                        </div>
+                        {% else %}
+                        <div class="p-4 text-center text-muted">No department placement statistics available.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
